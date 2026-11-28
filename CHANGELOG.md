@@ -3,6 +3,26 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
+## 0.12.0
+
+**Claude Code, in a panel beside your code (optional)**
+- Open it with the sparkle on the right edge or Ctrl+Alt+C (⌥⌘C on a Mac). Chat with Anthropic's Claude Code about your project, with answers streaming in as Claude writes
+- Sign in with Claude in one click: your browser opens Claude's own sign-in page, and the panel unlocks by itself. Veyra never sees your sign-in
+- Select code and ask about it, or right-click → Fix with Claude to send the errors the editor shows
+- Nothing changes without your OK: every edit is shown as a diff and every command before it runs, with Allow and Deny. Choose Ask before edits, Edit automatically or Plan only
+- Files Claude edits reload in the editor, and each project keeps its conversations so you can pick them up later
+- It's off until you open it and uses your own Claude account. Veyra itself still has no AI of its own and no tracking: nothing is sent anywhere unless you send Claude a message
+
+**Six of Veyra's extensions are now built in**
+- Error Lens, Auto Rename Tag, Path IntelliSense, npm IntelliSense, Todo Tree and Git Graph run natively, need nothing installed and can be switched off in Extensions
+
+**A cinematic launch screen**
+- The hummingbird sweeps in under drifting stars, lands, and "Veyra Studio" types itself out while a real progress bar fills
+
+**Fixes**
+- Error Lens messages no longer overlap the next line
+- Search Everywhere highlights matches without spacing out the text
+
 ## 0.11.0
 
 **A new launch screen**
