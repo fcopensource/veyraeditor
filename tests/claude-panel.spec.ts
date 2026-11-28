@@ -5,11 +5,12 @@ import { SESSION_ID, init, initialized, notSignedIn, turnEnd, turnStart } from "
 const ROOT = "/tmp/studio-project";
 const here = (lines: string[]) => lines.map(l => l.split("/work/shop").join(ROOT));
 
-async function setup(page: Page, opts: { installed?: boolean; script?: Record<string, string[]> } = {}) {
-  await page.addInitScript(({ installed, script, init: initLines }) => {
+async function setup(page: Page, opts: { installed?: boolean; signedIn?: boolean; script?: Record<string, string[]> } = {}) {
+  await page.addInitScript(({ installed, signedIn, script, init: initLines }) => {
     const w = window as any;
     const files: Record<string, string> = { "src/App.tsx": "export const greeting = 'Hello';\nexport const total = (a, b) => a + b;\n", "src/cart.ts": "export const total = (a, b) => a + b;\n" };
-    w.claudeCalls = []; w.claudeSent = []; w.callbacks = {}; let seq = 0; let channel: any = null; let index = 0;
+    w.claudeCalls = []; w.claudeSent = []; w.signedIn = signedIn; w.terminalRuns = [];
+    window.addEventListener("veyra-run-in-terminal", (e: any) => { w.terminalRuns.push(e.detail); if (e.detail.args?.join(" ") === "auth login") setTimeout(() => { w.signedIn = true; }, 300); }); w.callbacks = {}; let seq = 0; let channel: any = null; let index = 0;
     const emit = (lines: string[], gap = 25) => lines.forEach((line, i) => setTimeout(() => { if (channel) w.callbacks[channel.id]?.({ message: line, index: index++ }); }, gap * (i + 1)));
     w.emitClaude = emit;
     w.__TAURI_INTERNALS__ = {
@@ -21,6 +22,7 @@ async function setup(page: Page, opts: { installed?: boolean; script?: Record<st
         if (cmd === "read_file") { if (!(args.path in files)) throw "Not found"; return files[args.path]; }
         if (cmd === "git_status") return "## main\n";
         if (cmd === "claude_code_status") return installed ? { installed: true, version: "2.1.330", path: "C:/Users/me/.local/bin/claude.exe" } : { installed: false, version: "", path: "" };
+        if (cmd === "claude_auth_status") return installed ? { installed: true, signedIn: w.signedIn, method: w.signedIn ? "claude.ai" : "none", expires: null } : { installed: false, signedIn: false, method: "", expires: null };
         if (cmd === "claude_chat_start") { w.claudeCalls.push({ cmd, options: args.options }); channel = args.output; index = 0; emit(initLines, 5); return; }
         if (cmd === "claude_chat_stop") { w.claudeCalls.push({ cmd }); channel = null; return; }
         if (cmd === "claude_chat_send") {
@@ -34,7 +36,7 @@ async function setup(page: Page, opts: { installed?: boolean; script?: Record<st
       },
     };
     w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => { } };
-  }, { installed: opts.installed ?? true, script: opts.script ?? {}, init: [init, initialized] });
+  }, { installed: opts.installed ?? true, signedIn: opts.signedIn ?? true, script: opts.script ?? {}, init: [init, initialized] });
   const errors: string[] = [];
   page.on("pageerror", e => { if (e.message !== "Canceled") errors.push(e.message); });
   await page.goto("/");
@@ -54,7 +56,7 @@ test("a whole turn: selection attached, streaming, a permission card, the edit, 
   await page.keyboard.press("ArrowDown"); await page.keyboard.press("Home"); await page.keyboard.press("Shift+End");
   await page.getByRole("button", { name: "Claude Code", exact: true }).click();
   await expect(panel(page)).toBeVisible();
-  await expect(panel(page).getByText("What should we build?")).toBeVisible();
+  await expect(panel(page).getByText("How can I help you today?")).toBeVisible();
   await expect(panel(page).locator(".claude-chip")).toContainText("App.tsx:2");
 
   await panel(page).getByLabel("Message to Claude").fill("Add types to total");
@@ -107,7 +109,7 @@ test("history: a new conversation, then continuing the old one with --resume", a
   await expect(panel(page).locator(".claude-result")).toBeVisible();
 
   await panel(page).getByRole("button", { name: "New conversation" }).click();
-  await expect(panel(page).getByText("What should we build?")).toBeVisible();
+  await expect(panel(page).getByText("How can I help you today?")).toBeVisible();
   await panel(page).getByRole("button", { name: "Earlier conversations" }).click();
   const entry = panel(page).getByRole("listitem").filter({ hasText: "Explain the cart" });
   await expect(entry).toBeVisible();
@@ -152,7 +154,7 @@ test("not signed in: a Sign in card instead of an error", async ({ page }) => {
   await panel(page).getByLabel("Message to Claude").fill("hello");
   await panel(page).getByLabel("Message to Claude").press("Enter");
   await expect(panel(page).locator(".claude-signin")).toContainText("Sign in to Claude");
-  await expect(panel(page).locator(".claude-signin")).toContainText("/login");
+  await expect(panel(page).locator(".claude-signin").getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(panel(page).getByText("Please run /login")).toHaveCount(0);
 });
 
@@ -178,4 +180,23 @@ test("Ask Claude About This from the editor puts the selection in the chat box",
   await expect(panel(page).locator(".claude-chip")).toContainText("App.tsx:1-3");
   await expect(panel(page).getByLabel("Message to Claude")).toBeFocused();
   expect(await page.evaluate(() => (window as any).claudeCalls.filter((c: any) => c.cmd === "claude_chat_start").length)).toBe(0); // nothing starts until you send
+});
+
+test("one-click sign-in: Claude Code's browser sign-in, then the panel unlocks by itself", async ({ page }) => {
+  await setup(page, { signedIn: false });
+  await page.getByRole("button", { name: "Claude Code", exact: true }).click();
+  const button = panel(page).getByRole("button", { name: "Sign in with Claude" });
+  await expect(button).toBeVisible();
+  await expect(panel(page).getByLabel("Message to Claude")).toBeDisabled();
+  await page.screenshot({ path: "test-results/claude-signin.png" });
+  await button.click();
+  const run = await page.evaluate(() => (window as any).terminalRuns.at(-1));
+  expect(run).toEqual({ name: "Sign in to Claude", program: "C:/Users/me/.local/bin/claude.exe", args: ["auth", "login"] });
+  await expect(panel(page).getByText("Waiting for your browser")).toBeVisible();
+  // Veyra checks claude auth status every 2 seconds and unlocks when it says signed in.
+  await expect(panel(page).getByText("How can I help you today?")).toBeVisible({ timeout: 8000 });
+  await expect(panel(page).getByLabel("Message to Claude")).toBeEnabled();
+  await expect(panel(page).locator(".claude-foot")).toContainText("Signed in with your Claude account");
+  await panel(page).locator(".claude-foot").getByRole("button", { name: "Sign out" }).click();
+  expect(await page.evaluate(() => (window as any).terminalRuns.at(-1).args)).toEqual(["auth", "logout"]);
 });

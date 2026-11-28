@@ -1,128 +1,166 @@
-/* The Claude Code panel, on the right of the editor. Colours come from Veyra's theme variables. */
-.claude-panel { --claude: #d97757; position: relative; display: flex; flex-direction: column; width: var(--claude-width, 420px); min-width: 300px; max-width: 760px; flex: none; background: var(--sidebar); border-left: 1px solid var(--border); color: var(--text); font-size: 13px; min-height: 0 }
-.claude-panel.hidden { display: none }
+/* The Claude Code panel, on the right of the editor, in Claude's warm palette (dark by default, cream in light mode). */
+.claude-panel {
+  --c-bg: #262624; --c-surface: #30302e; --c-raised: #393937; --c-border: #3e3e3a; --c-text: #f5f4ed; --c-soft: #c2c0b6; --c-muted: #9c9a92;
+  --c-accent: #d97757; --c-accent-hover: #c6613f; --c-user: #141413; --c-code: #1f1e1d; --c-shadow: 0 4px 20px #0000004d;
+  --c-ok: #7fba7a; --c-bad: #e5796b; --c-warn: #e0a85c;
+  --c-serif: "Tiempos Text", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --c-mono: "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  position: relative; display: flex; flex-direction: column; width: var(--claude-width, 420px); min-width: 300px; max-width: 760px; flex: none;
+  background: var(--c-bg); border-left: 1px solid var(--c-border); color: var(--c-text); font-size: 13.5px; min-height: 0;
+}
+.app.light .claude-panel {
+  --c-bg: #faf9f5; --c-surface: #ffffff; --c-raised: #f0eee6; --c-border: #e5e2d6; --c-text: #3d3d3a; --c-soft: #5e5d59; --c-muted: #8a8880;
+  --c-accent: #c96442; --c-accent-hover: #b0533a; --c-user: #f0eee6; --c-code: #f5f4ee; --c-shadow: 0 4px 20px #0000000f;
+  --c-ok: #3f8f3b; --c-bad: #c2432f; --c-warn: #a86a12;
+}
+.claude-panel.hidden, .claude-dock.hidden { display: none }
 .claude-dock { position: relative; display: flex; flex: none; min-height: 0 }
-.claude-dock.hidden { display: none }
 .claude-dock .claude-panel { height: 100% }
-.app .stripe-right > button.claude-stripe svg { color: #d97757 }
-.claude-panel button { font: inherit }
 .claude-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2 }
+.app .stripe-right > button.claude-stripe svg { color: #d97757 }
+.claude-panel button { font: inherit; color: inherit }
+.claude-panel .spin { animation: claude-spin .9s linear infinite }
 
-.claude-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--border) }
-.claude-title { display: flex; align-items: center; gap: 7px; min-width: 0 }
-.claude-title > svg { color: var(--claude); flex: none }
-.claude-title b { font-size: 13px; white-space: nowrap }
-.claude-status { font-size: 11px; color: var(--muted); padding: 1px 7px; border-radius: 9px; background: var(--hover); white-space: nowrap }
-.claude-status.ready::before, .claude-status.busy::before, .claude-status.wait::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: #3fb950 }
-.claude-status.busy::before { background: var(--claude); animation: claude-pulse 1s ease-in-out infinite }
-.claude-status.wait { color: #d29922 } .claude-status.wait::before { background: #d29922 }
+/* header */
+.claude-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 8px 9px 14px }
+.claude-title { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.claude-title b { font-size: 13.5px; font-weight: 600; white-space: nowrap }
+.claude-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--c-accent); color: #fff; flex: none }
+.claude-mark.big { width: 44px; height: 44px; border-radius: 14px; margin-bottom: 4px }
+.claude-status { font-size: 11px; color: var(--c-muted); white-space: nowrap }
+.claude-status.ready::before, .claude-status.busy::before, .claude-status.wait::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: var(--c-ok) }
+.claude-status.busy::before { background: var(--c-accent); animation: claude-pulse 1s ease-in-out infinite }
+.claude-status.wait { color: var(--c-warn) } .claude-status.wait::before { background: var(--c-warn) }
 .claude-head-actions { display: flex; gap: 2px }
+.claude-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--c-muted) !important; cursor: pointer }
+.claude-icon:hover, .claude-icon.selected { background: var(--c-raised); color: var(--c-text) !important }
+.claude-icon:disabled { opacity: .4; cursor: default }
 
-.claude-history { max-height: 45%; overflow: auto; border-bottom: 1px solid var(--border); padding: 6px }
-.claude-history > div { display: flex; align-items: center; border-radius: 7px }
-.claude-history > div:hover, .claude-history > div.current { background: var(--hover) }
-.claude-history > div > button:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 8px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer }
-.claude-history b { font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.claude-history small { color: var(--muted); font-size: 11px }
-.claude-history p { margin: 8px; color: var(--muted) }
+/* recents */
+.claude-history { max-height: 45%; overflow: auto; padding: 4px 8px 8px; border-bottom: 1px solid var(--c-border) }
+.claude-history-head { display: block; padding: 4px 8px 6px; color: var(--c-muted); font-size: 11.5px }
+.claude-history > div { display: flex; align-items: center; border-radius: 8px }
+.claude-history > div:hover, .claude-history > div.current { background: var(--c-raised) }
+.claude-history > div > button:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 7px 9px; border: 0; background: none; text-align: left; cursor: pointer }
+.claude-history b { font-weight: 450; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.claude-history small { color: var(--c-muted); font-size: 11px }
+.claude-history p { margin: 8px; color: var(--c-muted) }
 
-.claude-body { flex: 1; overflow-y: auto; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 10px; min-height: 0 }
-.claude-empty { margin: auto 6px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--muted) }
-.claude-empty > svg { color: var(--claude) }
-.claude-empty b { color: var(--text); font-size: 15px }
-.claude-empty p { margin: 0 0 6px; line-height: 1.55; max-width: 320px }
-.claude-empty small { font-size: 11.5px }
-.claude-empty > button, .claude-signin > button, .claude-permission-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer }
-.claude-panel button.primary { background: var(--accent); border-color: var(--accent); color: #fff }
-.claude-suggestions { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px }
-.claude-suggestions button { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; cursor: pointer }
-.claude-suggestions button:hover, .claude-empty > button:hover { border-color: var(--accent) }
+/* the conversation */
+.claude-body { flex: 1; overflow-y: auto; padding: 14px 16px 10px; display: flex; flex-direction: column; gap: 14px; min-height: 0 }
+.claude-welcome { margin: auto 8px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; color: var(--c-soft) }
+.claude-welcome h2 { margin: 0; font: 400 26px/1.2 var(--c-serif); letter-spacing: -.3px; color: var(--c-text) }
+.claude-welcome p { margin: 0 0 4px; line-height: 1.6; max-width: 330px }
+.claude-welcome small { font-size: 11.5px; color: var(--c-muted); max-width: 300px; line-height: 1.5 }
+.claude-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 0; background: var(--c-accent); color: #fff !important; font-weight: 600 !important; cursor: pointer; box-shadow: var(--c-shadow) }
+.claude-cta:hover { background: var(--c-accent-hover) }
+.claude-cta:disabled { opacity: .75; cursor: default }
+.claude-quiet { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--c-border); background: var(--c-surface); cursor: pointer }
+.claude-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 360px; margin-top: 6px }
+.claude-suggestions button { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-soft) !important; text-align: left; cursor: pointer; font-size: 12.5px !important }
+.claude-suggestions button:hover { border-color: var(--c-accent); color: var(--c-text) !important }
 
-.claude-user { align-self: flex-end; max-width: 88%; background: var(--accent-soft); border: 1px solid var(--border); border-radius: 12px 12px 3px 12px; padding: 8px 11px; white-space: pre-wrap; word-break: break-word; line-height: 1.5 }
-.claude-user small { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px }
-.claude-user small span, .claude-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: var(--muted) }
+.claude-user { align-self: flex-end; max-width: 88%; background: var(--c-user); border-radius: 14px; padding: 9px 13px; white-space: pre-wrap; word-break: break-word; line-height: 1.55 }
+.claude-user small { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px }
+.claude-user small span, .claude-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 7px; background: var(--c-raised); border: 1px solid var(--c-border); color: var(--c-soft) }
 
-.claude-text { line-height: 1.6; word-break: break-word }
-.claude-text.streaming .claude-md > :last-child::after { content: "▍"; color: var(--claude); animation: claude-pulse 1s steps(2) infinite; margin-left: 1px }
+.claude-text { font: 15px/1.65 var(--c-serif); word-break: break-word; color: var(--c-text) }
+.claude-text.streaming .claude-md > :last-child::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-radius: 50%; background: var(--c-accent); animation: claude-pulse 1s ease-in-out infinite }
 .claude-md > :first-child { margin-top: 0 } .claude-md > :last-child { margin-bottom: 0 }
-.claude-md p, .claude-md ul, .claude-md ol { margin: 0 0 8px }
-.claude-md ul, .claude-md ol { padding-left: 20px }
-.claude-md h1, .claude-md h2, .claude-md h3 { font-size: 14px; margin: 12px 0 6px }
-.claude-md code { font-family: var(--mono, "Cascadia Mono", Consolas, monospace); font-size: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px }
-.claude-md pre { position: relative; margin: 6px 0 10px; padding: 10px 12px; background: var(--editor, var(--card)); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto }
-.claude-md pre code { background: none; border: 0; padding: 0; font-size: 12px; line-height: 1.55 }
-.claude-md a { color: var(--accent) }
-.claude-md table { border-collapse: collapse; margin: 6px 0 10px } .claude-md th, .claude-md td { border: 1px solid var(--border); padding: 3px 8px }
-.claude-copy { position: absolute; top: 6px; right: 6px; font-size: 11px !important; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; opacity: 0; transition: opacity .15s }
+.claude-md p, .claude-md ul, .claude-md ol { margin: 0 0 10px }
+.claude-md ul, .claude-md ol { padding-left: 22px } .claude-md li { margin: 3px 0 }
+.claude-md h1, .claude-md h2, .claude-md h3 { font: 600 16px/1.35 var(--c-serif); margin: 14px 0 6px }
+.claude-md strong { font-weight: 650 }
+.claude-md code { font: 12.5px var(--c-mono); background: var(--c-raised); border-radius: 5px; padding: 1px 5px }
+.claude-md pre { position: relative; margin: 8px 0 12px; padding: 12px 14px; background: var(--c-code); border: 1px solid var(--c-border); border-radius: 10px; overflow-x: auto }
+.claude-md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.6 }
+.claude-md a { color: var(--c-accent) }
+.claude-md blockquote { margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--c-border); color: var(--c-soft) }
+.claude-md table { border-collapse: collapse; margin: 6px 0 12px; font-size: 13px } .claude-md th, .claude-md td { border: 1px solid var(--c-border); padding: 4px 9px }
+.claude-copy { position: absolute; top: 7px; right: 7px; font: 11px system-ui, sans-serif !important; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--c-border); background: var(--c-surface); color: var(--c-soft) !important; cursor: pointer; opacity: 0; transition: opacity .15s }
 .claude-md pre:hover .claude-copy, .claude-copy:focus { opacity: 1 }
 
-.claude-step, .claude-todos { border-left: 2px solid var(--border); padding: 1px 0 1px 10px; color: var(--muted) }
-.claude-step.error { border-left-color: #f85149 }
-.claude-step-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12.5px }
+/* the steps Claude takes */
+.claude-step, .claude-todos { padding: 2px 0 2px 2px; color: var(--c-muted) }
+.claude-step-title { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px }
 .claude-step-title > svg { flex: none }
-.claude-step.running .claude-step-title > span { color: var(--text) }
-.claude-step-title code { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--text) }
-.claude-link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-family: var(--mono, Consolas, monospace); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.claude-step.running .claude-step-title > span { color: var(--c-text) }
+.claude-step.error .claude-step-title > svg { color: var(--c-bad) }
+.claude-step-title code { font: 12px var(--c-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--c-soft) }
+.claude-link { border: 0; background: none; padding: 0; color: var(--c-accent) !important; cursor: pointer; font: 12px var(--c-mono) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 .claude-link:hover { text-decoration: underline }
-.claude-output-wrap summary { cursor: pointer; font-size: 11.5px; margin-top: 3px }
-.claude-output { margin: 5px 0 0; padding: 7px 9px; max-height: 220px; overflow: auto; background: var(--editor, var(--card)); border: 1px solid var(--border); border-radius: 6px; font-size: 11.5px; white-space: pre-wrap; word-break: break-word; color: var(--text) }
-.claude-output.error { border-color: #f8514966; color: #f85149 }
-.claude-todos .todo { display: flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 1px 0; color: var(--text) }
-.claude-todos .todo > span { display: inline-grid; place-items: center; width: 14px; height: 14px; border: 1px solid var(--border); border-radius: 4px; flex: none }
-.claude-todos .todo.completed { color: var(--muted); text-decoration: line-through }
-.claude-todos .todo.completed > span { background: #3fb950; border-color: #3fb950; color: #fff }
-.claude-todos .todo.in_progress > span { border-color: var(--claude); color: var(--claude) }
+.claude-output-wrap summary { cursor: pointer; font-size: 12px; margin-top: 4px }
+.claude-output { margin: 6px 0 0; padding: 8px 10px; max-height: 220px; overflow: auto; background: var(--c-code); border: 1px solid var(--c-border); border-radius: 8px; font: 11.5px/1.5 var(--c-mono); white-space: pre-wrap; word-break: break-word; color: var(--c-soft) }
+.claude-output.error { color: var(--c-bad) }
+.claude-todos { border: 1px solid var(--c-border); border-radius: 12px; padding: 10px 12px; background: var(--c-surface) }
+.claude-todos .claude-step-title { color: var(--c-text); font-weight: 600; margin-bottom: 6px }
+.claude-todos .todo { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0; color: var(--c-text) }
+.claude-todos .todo > span { display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1.5px solid var(--c-border); border-radius: 50%; flex: none }
+.claude-todos .todo.completed { color: var(--c-muted); text-decoration: line-through }
+.claude-todos .todo.completed > span { background: var(--c-ok); border-color: var(--c-ok); color: #fff }
+.claude-todos .todo.in_progress > span { border-color: var(--c-accent); color: var(--c-accent) }
 
-.claude-diff { margin-top: 5px }
-.claude-diff-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; font-size: 11.5px }
-.claude-diff .add { color: #3fb950 } .claude-diff .del { color: #f85149 }
-.claude-diff pre { margin: 5px 0 0; max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--editor, var(--card)); font: 11.5px/1.5 var(--mono, "Cascadia Mono", Consolas, monospace); padding: 4px 0 }
-.claude-diff pre > div { padding: 0 8px; white-space: pre; color: var(--text) }
-.claude-diff pre > div i { display: inline-block; width: 14px; font-style: normal; color: var(--muted); user-select: none }
-.claude-diff pre > div.add { background: #2ea04326 } .claude-diff pre > div.del { background: #f8514926 }
-.claude-diff pre > div.add i { color: #3fb950 } .claude-diff pre > div.del i { color: #f85149 }
+.claude-diff { margin-top: 6px }
+.claude-diff-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--c-muted) !important; padding: 0; cursor: pointer; font-size: 12px !important }
+.claude-diff .add { color: var(--c-ok) } .claude-diff .del { color: var(--c-bad) }
+.claude-diff pre { margin: 6px 0 0; max-height: 300px; overflow: auto; border: 1px solid var(--c-border); border-radius: 8px; background: var(--c-code); font: 12px/1.55 var(--c-mono); padding: 5px 0 }
+.claude-diff pre > div { padding: 0 10px; white-space: pre; color: var(--c-text) }
+.claude-diff pre > div i { display: inline-block; width: 14px; font-style: normal; color: var(--c-muted); user-select: none }
+.claude-diff pre > div.add { background: color-mix(in srgb, var(--c-ok) 16%, transparent) } .claude-diff pre > div.del { background: color-mix(in srgb, var(--c-bad) 16%, transparent) }
+.claude-diff pre > div.add i { color: var(--c-ok) } .claude-diff pre > div.del i { color: var(--c-bad) }
 
-.claude-permission { border: 1px solid #d2992299; background: #d2992214; border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px }
-.claude-permission.answered { border-color: var(--border); background: transparent; opacity: .85 }
-.claude-permission-title { display: flex; align-items: center; gap: 7px; font-weight: 600 }
-.claude-permission-title svg { color: #d29922; flex: none }
-.claude-permission small { color: var(--muted) }
-.claude-command { margin: 0; padding: 7px 9px; border-radius: 6px; background: var(--editor, var(--card)); border: 1px solid var(--border); font: 12px var(--mono, Consolas, monospace); white-space: pre-wrap; word-break: break-all }
-.claude-permission-actions { display: flex; gap: 6px; flex-wrap: wrap }
-.claude-permission-actions button.deny:hover { border-color: #f85149; color: #f85149 }
-.claude-decision { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #3fb950 }
-.claude-decision.denied { color: #f85149 }
+/* asking first */
+.claude-permission { border: 1px solid var(--c-border); background: var(--c-surface); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--c-shadow) }
+.claude-permission:not(.answered) { border-color: color-mix(in srgb, var(--c-accent) 55%, var(--c-border)) }
+.claude-permission.answered { box-shadow: none; background: transparent }
+.claude-permission-title { display: flex; align-items: center; gap: 8px; font-weight: 600 }
+.claude-permission-title svg { color: var(--c-accent); flex: none }
+.claude-permission small { color: var(--c-muted) }
+.claude-command { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--c-code); border: 1px solid var(--c-border); font: 12.5px var(--c-mono); white-space: pre-wrap; word-break: break-all }
+.claude-permission-actions { display: flex; gap: 7px; flex-wrap: wrap }
+.claude-permission-actions button { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--c-border); background: var(--c-raised); cursor: pointer; font-weight: 500 }
+.claude-permission-actions button.primary { background: var(--c-accent); border-color: var(--c-accent); color: #fff !important }
+.claude-permission-actions button.primary:hover { background: var(--c-accent-hover) }
+.claude-permission-actions button.deny:hover { border-color: var(--c-bad); color: var(--c-bad) !important }
+.claude-decision { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--c-ok) }
+.claude-decision.denied { color: var(--c-bad) }
 
-.claude-result small { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px }
-.claude-result.error .claude-result-text { color: #f85149; white-space: pre-wrap; margin-bottom: 4px }
-.claude-notice { display: flex; gap: 7px; align-items: flex-start; font-size: 12.5px; color: var(--muted); white-space: pre-wrap; word-break: break-word }
-.claude-notice.error { color: #f85149 }
+.claude-result small { display: inline-flex; align-items: center; gap: 5px; color: var(--c-muted); font-size: 11px }
+.claude-result.error .claude-result-text { color: var(--c-bad); white-space: pre-wrap; margin-bottom: 4px }
+.claude-notice { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--c-muted); white-space: pre-wrap; word-break: break-word }
+.claude-notice.error { color: var(--c-bad) } .claude-notice.success { color: var(--c-ok) }
 .claude-notice svg { flex: none; margin-top: 2px }
-.claude-signin { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft) }
-.claude-signin > svg { color: var(--accent); flex: none }
+.claude-signin { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c-accent) 55%, var(--c-border)); background: var(--c-surface); box-shadow: var(--c-shadow) }
+.claude-signin > svg { color: var(--c-accent); flex: none }
 .claude-signin div { flex: 1; display: flex; flex-direction: column; gap: 2px }
-.claude-signin span { color: var(--muted); font-size: 12px; line-height: 1.45 }
-.claude-thinking { display: flex; gap: 4px; padding: 4px 2px }
-.claude-thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--claude); animation: claude-pulse 1.1s ease-in-out infinite }
-.claude-thinking span:nth-child(2) { animation-delay: .18s } .claude-thinking span:nth-child(3) { animation-delay: .36s }
+.claude-signin span { color: var(--c-muted); font-size: 12px; line-height: 1.45 }
+.claude-signin button.primary { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; border: 0; background: var(--c-accent); color: #fff !important; font-weight: 600; cursor: pointer; white-space: nowrap }
+.claude-thinking { color: var(--c-accent); padding: 2px; display: flex }
+.claude-thinking svg { animation: claude-breathe 1.6s ease-in-out infinite }
 
-.claude-composer { margin: 0 10px 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); display: flex; flex-direction: column }
-.claude-composer:focus-within { border-color: var(--accent) }
-.claude-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 7px 8px 0 }
-.claude-chip button { border: 0; background: none; color: var(--muted); padding: 0; cursor: pointer; display: inline-grid }
+/* the message box */
+.claude-composer { margin: 0 12px 8px; border: 1px solid var(--c-border); border-radius: 16px; background: var(--c-surface); display: flex; flex-direction: column; box-shadow: var(--c-shadow); transition: border-color .15s }
+.claude-composer:focus-within { border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-border)) }
+.claude-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 9px 10px 0 }
+.claude-chip button { border: 0; background: none; padding: 0; cursor: pointer; display: inline-grid; color: var(--c-muted) !important }
 .claude-chip.ghost { cursor: pointer; border-style: dashed }
-.claude-composer textarea { border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13px/1.5 inherit; font-family: inherit; padding: 8px 10px 4px; min-height: 44px; max-height: 220px }
-.claude-composer-bar { display: flex; align-items: center; gap: 5px; padding: 4px 6px 6px 8px }
-.claude-composer-bar select { max-width: 150px; font: 11.5px inherit; font-family: inherit; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px 4px; cursor: pointer }
-.claude-composer-bar select:hover { border-color: var(--border); color: var(--text) }
+.claude-composer textarea { border: 0; outline: none; resize: none; background: transparent; color: var(--c-text); font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 11px 14px 4px; min-height: 48px; max-height: 240px }
+.claude-composer textarea::placeholder { color: var(--c-muted) }
+.claude-composer-bar { display: flex; align-items: center; gap: 6px; padding: 4px 8px 8px 10px }
+.claude-composer-bar select { max-width: 160px; font: 12px system-ui, sans-serif; color: var(--c-soft); background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer }
+.claude-composer-bar select:hover { background: var(--c-raised); color: var(--c-text) }
+.claude-composer-bar select option { background: var(--c-surface); color: var(--c-text) }
+.claude-pill { border-color: var(--c-border) !important }
 .claude-spacer { flex: 1 }
-.claude-send, .claude-stop { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 7px; cursor: pointer }
-.claude-send { width: 30px; height: 28px; justify-content: center; background: var(--claude); color: #fff }
-.claude-send:disabled { opacity: .4; cursor: default }
-.claude-stop { padding: 5px 10px; background: var(--hover); color: var(--text); border: 1px solid var(--border) }
-.claude-foot { padding: 0 12px 8px; font-size: 10.5px; color: var(--muted); line-height: 1.4 }
+.claude-send, .claude-stop { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 10px; cursor: pointer; flex: none }
+.claude-send { background: var(--c-accent); color: #fff !important }
+.claude-send:hover:not(:disabled) { background: var(--c-accent-hover) }
+.claude-send:disabled { opacity: .35; cursor: default }
+.claude-stop { background: var(--c-text); color: var(--c-bg) !important }
+.claude-foot { padding: 0 14px 9px; font-size: 10.5px; color: var(--c-muted); line-height: 1.45; text-align: center }
+.claude-foot button { border: 0; background: none; padding: 0; color: var(--c-soft) !important; text-decoration: underline; cursor: pointer; font-size: inherit !important }
 
-.claude-panel .spin { animation: claude-spin .9s linear infinite }
 @keyframes claude-spin { to { transform: rotate(360deg) } }
 @keyframes claude-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+@keyframes claude-breathe { 0%, 100% { transform: scale(.85) rotate(0deg); opacity: .6 } 50% { transform: scale(1.1) rotate(45deg); opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .claude-panel *, .claude-panel *::before, .claude-panel *::after { animation: none !important } }
