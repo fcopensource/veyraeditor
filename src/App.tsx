@@ -47,6 +47,9 @@ import {startAutoRenameTag} from './features/autoRenameTag';
 import {startPathIntellisense} from './features/pathIntellisense';
 import {startNpmIntellisense} from './features/npmIntellisense';
 import {TodoPanel} from './TodoPanel';
+import {ClaudePanel,type ClaudeRequest} from './claude/ClaudePanel';
+import type {EditorContext} from './claude/protocol';
+import {Sparkles} from "lucide-react";
 import {ListTodo} from "lucide-react";
 import {SettingsPanel} from './SettingsPanel';
 import {readPreferences,rulerColumns} from './preferences';
@@ -148,6 +151,13 @@ export default function App() {
   const sidebarOpen = useRef(true), sidebarStarted = useRef(false), panelStarted = useRef(false);
   const [sidebarWidth, setSidebarWidth] = useState(258);
   const [bottom, setBottom] = useState<"terminal"|"problems"|"todo"|"debug"|null>(null);
+  // Claude Code panel, on the right. Mounted on first open and then kept, so a conversation survives closing it.
+  const [claudeOpen,setClaudeOpen]=useState(false);
+  const [claudeMounted,setClaudeMounted]=useState(false);
+  const [claudeWidth,setClaudeWidth]=useState(()=>{const w=Number(localStorage.getItem("veyra.claude.width"));return w>=300&&w<=760?w:420;});
+  const [claudeRequest,setClaudeRequest]=useState<ClaudeRequest|null>(null);
+  const [claudeContext,setClaudeContext]=useState<EditorContext|undefined>();
+  const claudeTimer=useRef<number|undefined>(undefined);
   const [todoCount, setTodoCount] = useState<number|null>(null);
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>(loadRecentProjects);
   const [terminals, setTerminals] = useState<Array<{id:number;name:string}>>([]);
@@ -516,6 +526,21 @@ export default function App() {
   /** Auto save only clean saves: skip files that changed on disk, which need a manual decision. */
   async function autoSaveAll(){for(const tab of state.current.tabs.filter(tab=>dirty(tab)&&!tab.external))await saveTab(tab.path);}
   function newTerminal(){if(!root){setStatus("Open a workspace to start a terminal");return;}const id=terminalSequence.current++;setTerminals(all=>[...all,{id,name:`${shellName} ${all.length+1}`}]);setActiveTerminal(id);setBottom("terminal");setStatus("New terminal started");}
+  /** The open file, its selection and (optionally) the editor's problems there, for Claude. */
+  function editorContext(withProblems=false):EditorContext|undefined{
+    const instance=editor.current,path=state.current.active,model=instance?.getModel();
+    if(!instance||!model||!path||path.startsWith(PAGE_PREFIX))return undefined;
+    const range=instance.getSelection();const text=range&&!range.isEmpty()?model.getValueInRange(range):"";
+    const selection=text.trim()&&range?{text:text.slice(0,20000),startLine:range.startLineNumber,endLine:range.endLineNumber}:undefined;
+    const [first,last]=selection?[selection.startLine,selection.endLine]:[1,model.getLineCount()];
+    const problems=withProblems?monaco.editor.getModelMarkers({resource:model.uri}).filter(m=>m.severity>=monaco.MarkerSeverity.Warning&&m.startLineNumber>=first&&m.startLineNumber<=last).map(m=>({line:m.startLineNumber,message:m.message,severity:m.severity===monaco.MarkerSeverity.Error?"error":"warning"})):undefined;
+    return {path,language:model.getLanguageId(),selection,problems};
+  }
+  function openClaude(){setClaudeMounted(true);setClaudeOpen(true);}
+  function toggleClaude(){setClaudeMounted(true);setClaudeOpen(open=>!open);}
+  /** Opens Claude with the selection attached: send=false puts the text in the box to finish, send=true sends it. */
+  function askClaude(text:string,send:boolean,withProblems=false){const context=editorContext(withProblems);openClaude();setClaudeRequest({text,context,send,nonce:Date.now()});}
+  const FIX_PROMPT="Fix the problems the editor reports here. Explain the cause in a sentence, then make the fix.";
   function showTerminal() {if(!root){setStatus("Open a workspace to start a terminal");return;}if(!terminals.length)newTerminal();else{setActiveTerminal(current=>current??terminals[0].id);setBottom("terminal");}}
   function closeTerminal(id:number){void invoke("terminal_stop",{sessionId:id});setTerminals(all=>{const index=all.findIndex(item=>item.id===id);const next=all.filter(item=>item.id!==id);if(activeTerminal===id)setActiveTerminal(next[Math.min(index,next.length-1)]?.id??null);if(!next.length)setBottom(null);return next;});}
   function renameTerminal(id:number){const current=terminals.find(item=>item.id===id);if(!current)return;const name=window.prompt("Terminal name",current.name)?.trim();if(name)setTerminals(all=>all.map(item=>item.id===id?{...item,name}:item));}
@@ -548,7 +573,7 @@ export default function App() {
     {name:"Format document",shortcut:"⇧⌥F",run:()=>editor.current?.getAction("editor.action.formatDocument")?.run()},
     {name:"Reload file from disk",shortcut:"",run:reload},{name:"Rename file",shortcut:"",run:rename},
     {name:"Move file to Trash",shortcut:"",run:trash},{name:"Open terminal",shortcut:"⌃`",run:showTerminal},
-    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
+    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Claude Code: Open",shortcut:"⌥⌘C",run:openClaude},{name:"Claude Code: Ask about the selection",shortcut:"⌥⌘K",run:()=>askClaude("",false)},{name:"Claude Code: Fix problems in this file",shortcut:"",run:()=>askClaude(FIX_PROMPT,true,true)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
   ];
   const paletteCommands:PaletteCommand[]=commands.map(command=>({...command,id:command.name}));
 
@@ -733,8 +758,19 @@ export default function App() {
     instance.addAction({id:'veyra.live.open',label:'Open with Live Server',precondition:'editorLangId == html',contextMenuGroupId:'navigation',contextMenuOrder:2,run:()=>openLive(state.current.active)});
     instance.addAction({id:'veyra.live.go',label:'Live Server: Go Live',keybindings:[monaco.KeyMod.chord(monaco.KeyMod.Alt|monaco.KeyCode.KeyL,monaco.KeyMod.Alt|monaco.KeyCode.KeyO)],run:()=>openLive(state.current.active)});
     instance.addAction({id:'veyra.live.stop',label:'Live Server: Stop',keybindings:[monaco.KeyMod.chord(monaco.KeyMod.Alt|monaco.KeyCode.KeyL,monaco.KeyMod.Alt|monaco.KeyCode.KeyC)],run:()=>stopLive()});
+    // Claude Code: ask about the selection, or fix what the editor reports.
+    instance.onDidChangeCursorSelection(()=>{clearTimeout(claudeTimer.current);claudeTimer.current=window.setTimeout(()=>setClaudeContext(editorContext()),200);});
+    instance.addAction({id:'veyra.claude.ask',label:'Ask Claude About This',contextMenuGroupId:'navigation',contextMenuOrder:0.5,keybindings:[monaco.KeyMod.CtrlCmd|monaco.KeyMod.Alt|monaco.KeyCode.KeyK],run:()=>askClaude("",false)});
+    instance.addAction({id:'veyra.claude.fix',label:'Fix with Claude',contextMenuGroupId:'navigation',contextMenuOrder:0.6,run:()=>askClaude(FIX_PROMPT,true,true)});
     instance.focus();
   };
+  // Ctrl+Alt+C (⌥⌘C) shows or hides Claude Code. (Ctrl+Esc, the Claude Code shortcut in VS Code, opens the Start menu on Windows.)
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.shiftKey&&e.code==="KeyC"){e.preventDefault();e.stopPropagation();toggleClaude();}};
+    window.addEventListener("keydown",key,true);return()=>window.removeEventListener("keydown",key,true);
+  },[]);
+  // The chip in the Claude panel follows the file you switch to.
+  useEffect(()=>{const timer=window.setTimeout(()=>setClaudeContext(editorContext()),120);return()=>clearTimeout(timer);},[active]);
   function visibleEntries(parent=""):Entry[]{return (tree[parent]||[]).flatMap(entry=>[entry,...(entry.directory&&expanded.has(entry.path)?visibleEntries(entry.path):[])]);}
   function selectEntry(entry:Entry,event:React.MouseEvent){
     if(event.metaKey||event.ctrlKey){setSelectedPaths(previous=>{const next=new Set(previous);if(next.has(entry.path))next.delete(entry.path);else next.add(entry.path);return next;});setSelectedPath(entry.path);return true;}
@@ -815,7 +851,11 @@ export default function App() {
         {bottom==="todo"&&<TodoPanel root={root} generation={0} openFile={(path,line,column)=>void openFile(path,line,column)} onCount={setTodoCount}/>}
         {bottom==="problems"&&<div className="problems-panel">{problems.length?problems.map((p,i)=><button key={i} onClick={()=>{const relative=p.resource.path.slice(root.length+1);void openFile(relative,p.startLineNumber);}}>{p.severity===8?<CircleX size={14}/>:<CircleAlert size={14}/>}<span>{p.message}</span><small>{baseName(p.resource.path)}:{p.startLineNumber}</small></button>):<div><CheckCheck size={18}/>No diagnostics reported for open files.</div>}</div>}
       </section>
-      <nav className="stripe-right" aria-label="Right tool windows"><button title="Health monitor" aria-label="Health monitor" className={panel==='health'&&sidebar?'selected':''} onClick={()=>{setPanel('health');setSidebar(true);void checkHealth();}}><HeartPulse size={16}/></button></nav>
+      {claudeMounted&&<div className={"claude-dock"+(claudeOpen?"":" hidden")} style={{"--claude-width":claudeWidth+"px"} as CSSProperties}>
+        <div className="claude-resize" role="separator" aria-orientation="vertical" aria-label="Resize Claude Code" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const right=e.currentTarget.parentElement!.getBoundingClientRect().right;setClaudeWidth(Math.round(Math.max(300,Math.min(760,right-e.clientX))));}} onPointerUp={e=>{e.currentTarget.releasePointerCapture(e.pointerId);localStorage.setItem("veyra.claude.width",String(claudeWidth));}}/>
+        <ClaudePanel root={root} visible={claudeOpen} context={claudeContext} request={claudeRequest} onClose={()=>setClaudeOpen(false)} onOpenFile={(path,line)=>void openFile(path,line)} onFilesChanged={()=>{void diskCheck.current();void refreshGit();void refresh();}}/>
+      </div>}
+      <nav className="stripe-right" aria-label="Right tool windows"><button title={"Claude Code · "+keys("⌥⌘C")} aria-label="Claude Code" className={"claude-stripe"+(claudeOpen?" selected":"")} onClick={toggleClaude}><Sparkles size={16}/></button><button title="Health monitor" aria-label="Health monitor" className={panel==='health'&&sidebar?'selected':''} onClick={()=>{setPanel('health');setSidebar(true);void checkHealth();}}><HeartPulse size={16}/></button></nav>
     </div>
     <footer className={"statusbar"+(debug.status==="starting"||debug.status==="running"||debug.status==="paused"?" debugging":"")}><span className="status-crumbs" aria-label="Location">{root?<><Folder size={12}/><span>{projectName}</span>{file&&!activePage&&file.path.split("/").map((part,i)=><span className="crumb" key={i}><ChevronRight size={11}/>{part}</span>)}</>:<span>Veyra Studio</span>}</span>{(branchInfo.ahead>0||branchInfo.behind>0)&&<button title={`${branchInfo.behind} to pull, ${branchInfo.ahead} to push`} onClick={()=>{setPanel("git");setSidebar(true);}}>{branchInfo.behind>0&&<><ArrowDown size={11}/>{branchInfo.behind}</>}{branchInfo.ahead>0&&<><ArrowUp size={11}/>{branchInfo.ahead}</>}</button>}<button className={"health-pill "+(health?.grade||"")} title={health?`Veyra health ${health.score}/100 · click for details`:"Checking Veyra health…"} aria-label="Open health monitor" onClick={()=>{setPanel("health");setSidebar(true);void checkHealth();}}><HeartPulse size={12}/>{health?health.score:"…"}</button><button onClick={()=>setBottom("problems")}><CircleX size={12}/>{problems.filter(p=>p.severity===8).length}<CircleAlert size={12}/>{problems.filter(p=>p.severity!==8).length}</button><span className="status-text">{busy?"Opening workspace…":status}</span>{root&&<button className={"live-pill"+(live?" on":"")} title={live?`Live Server is serving this folder at ${live.url} · click to stop`:"Start Live Server and open this page in your browser"} aria-label={live?"Stop Live Server":"Go Live"} onClick={()=>live?stopLive():openLive(state.current.active)}><Radio size={12}/>{live?`Port : ${live.port}`:"Go Live"}</button>}<span className="status-position" title={`Line ${position.lineNumber}, column ${position.column}`}>{position.lineNumber}:{position.column}</span>{file&&!activePage&&<span title="Line separator">{file.text.includes("\r\n")?"CRLF":"LF"}</span>}<span>UTF-8</span><span title="Indentation">{preferences.insertSpaces?`${preferences.tabSize} spaces`:"Tab"}</span><button onClick={()=>setPreferences(p=>({...p,wrap:!p.wrap}))} title="Toggle word wrap"><WrapText size={13}/></button><span>{file?languageFor(file.path):"Veyra"}</span><span className="status-ready"><i/>{countDirty?countDirty+" unsaved":"All saved"}</span></footer>
     <UpdateChecker manualCheck={updateCheck} notify={setStatus}/>
