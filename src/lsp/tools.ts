@@ -289,3 +289,13 @@ export function openClaudeCode() {
   if (!claudePath) throw new Error("Claude Code isn't installed yet.");
   runInTerminal("Claude Code", { program: claudePath });
 }
+/** Claude Code's own sign-in (`claude auth login`): it opens Claude's page in the browser. It runs in a terminal tab
+ *  because Claude Code may ask for a code to be pasted; Veyra never sees the sign-in. */
+export function signInClaude() {
+  if (!claudePath) throw new Error("Claude Code isn't installed yet.");
+  runInTerminal("Sign in to Claude", { program: claudePath, args: ["auth", "login"] });
+}
+export function signOutClaude() {
+  if (!claudePath) throw new Error("Claude Code isn't installed yet.");
+  runInTerminal("Sign out of Claude", { program: claudePath, args: ["auth", "logout"] });
+}

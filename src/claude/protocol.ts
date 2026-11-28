@@ -20,7 +20,7 @@ export type Item =
   | { kind: "tool"; id: string; name: string; input: Record<string, unknown>; status: ToolStatus; output?: string }
   | { kind: "permission"; id: string; requestId: string; toolUseId: string; name: string; input: Record<string, unknown>; reason?: string; suggestions?: unknown[]; decision?: "allowed" | "always" | "denied" }
   | { kind: "result"; id: string; ok: boolean; text: string; turns: number; ms: number; cost?: number }
-  | { kind: "notice"; id: string; tone: "info" | "error" | "signin"; text: string };
+  | { kind: "notice"; id: string; tone: "info" | "error" | "signin" | "success"; text: string };
 
 export type Chat = {
   items: Item[];

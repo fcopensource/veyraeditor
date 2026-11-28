@@ -5,7 +5,7 @@
 //! (prompts, permission answers, stop) are written to the CLI's stdin as one JSON line each. The user signs in to
 //! Claude in the CLI itself; Veyra never sees or stores Claude credentials.
 use super::{err, plain, quiet, root, Workspace};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     io::{BufRead, BufReader, Write},
@@ -125,6 +125,29 @@ pub fn claude_chat_send(state: State<'_, ClaudeState>, id: u32, message: String)
 #[tauri::command]
 pub fn claude_chat_stop(state: State<'_, ClaudeState>, id: u32) { if let Ok(mut chats) = state.chats.lock() { chats.remove(&id); } }
 
+/// Whether Claude Code is installed and signed in, from `claude auth status` (JSON; exit code 0 when signed in).
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthStatus { installed: bool, signed_in: bool, method: String, expires: Option<String> }
+
+/// Reads `claude auth status`: the documented fields are authMethod (none, claude.ai, oauth_token, api_key,
+/// api_key_helper, third_party) and loginExpiresAt.
+pub(crate) fn parse_auth(success: bool, stdout: &str) -> AuthStatus {
+    let json: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap_or(serde_json::Value::Null);
+    let method = json.get("authMethod").and_then(|v| v.as_str()).unwrap_or("").to_string();
+    let expires = json.get("loginExpiresAt").and_then(|v| v.as_str()).map(String::from);
+    AuthStatus { installed: true, signed_in: success && method != "none", method, expires }
+}
+
+#[tauri::command]
+pub async fn claude_auth_status() -> Result<AuthStatus> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let Some(program) = super::cli::claude_path() else { return Ok(AuthStatus { installed: false, signed_in: false, method: String::new(), expires: None }); };
+        let output = quiet(&program).args(["auth", "status"]).stdin(Stdio::null()).output().map_err(err)?;
+        Ok(parse_auth(output.status.success(), &String::from_utf8_lossy(&output.stdout)))
+    }).await.map_err(err)?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,6 +170,15 @@ mod tests {
         assert!(chat_args(&options("default", None, Some("--settings=x"))).is_err());
         assert!(chat_args(&options("default", None, Some("opus; rm -rf /"))).is_err());
         assert!(chat_args(&options("default", None, Some("claude-sonnet-5-5[1m]"))).is_ok());
+    }
+
+    #[test] fn auth_status_is_read_from_the_documented_fields() {
+        let signed = parse_auth(true, r#"{"authMethod":"claude.ai","configDirectory":"/home/a/.claude","loginExpiresAt":"2027-01-01T00:00:00Z"}"#);
+        assert_eq!(signed, AuthStatus { installed: true, signed_in: true, method: "claude.ai".into(), expires: Some("2027-01-01T00:00:00Z".into()) });
+        assert!(parse_auth(true, r#"{"authMethod":"api_key","loginExpiresAt":null}"#).signed_in);
+        assert!(!parse_auth(false, r#"{"authMethod":"none"}"#).signed_in, "exit code 1: not signed in");
+        assert!(!parse_auth(true, r#"{"authMethod":"none"}"#).signed_in);
+        assert!(!parse_auth(false, "not json").signed_in);
     }
 
     #[test] fn only_single_json_objects_are_written() {

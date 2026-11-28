@@ -60,7 +60,8 @@ export default function Features(){
           <Item><strong>Step</strong> over, into and out (<kbd>F10</kbd>, <kbd>F11</kbd>), continue and restart</Item>
           <Item><strong>Variables, watch and call stack</strong>, expandable to any depth</Item>
           <Item><strong>Debug Console</strong> to evaluate code while paused</Item>
-          <Item><strong>Python IntelliSense</strong> with Pyright, and <strong>Claude Code</strong> one click away in the terminal</Item>
+          <Item><strong>Python IntelliSense</strong> with Pyright</Item>
+          <Item><strong>Claude Code</strong> in a side panel: chat beside your code, approve each edit as a diff, sign in with one click (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>). <Link href="/blog/claude-code-in-veyra-studio">How it works</Link></Item>
         </ul>
       </div>
       <div className="visual" aria-hidden="true">
