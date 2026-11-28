@@ -30,6 +30,9 @@ fn version_of(path: &Path) -> Option<String> {
     output.status.success().then(|| parse_version(&String::from_utf8_lossy(&output.stdout))).filter(|v| !v.is_empty())
 }
 
+/// The first working Claude Code on this computer, for the Claude panel.
+pub(crate) fn claude_path() -> Option<PathBuf> { claude_candidates().into_iter().find(|path| version_of(path).is_some()) }
+
 #[tauri::command]
 pub async fn claude_code_status() -> Result<CliStatus> {
     tauri::async_runtime::spawn_blocking(|| {
