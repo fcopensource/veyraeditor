@@ -19,9 +19,13 @@ in-app update prompt. Headings must be `## <version>`.
 **A cinematic launch screen**
 - The hummingbird sweeps in under drifting stars, lands, and "Veyra Studio" types itself out while a real progress bar fills
 
+**Signed and notarized for Mac**
+- The macOS downloads are signed with an Apple Developer ID and notarized by Apple, so Veyra opens without the "unidentified developer" warning
+
 **Fixes**
 - Error Lens messages no longer overlap the next line
 - Search Everywhere highlights matches without spacing out the text
+- Security updates for the networking and URL libraries Veyra uses
 
 ## 0.11.0
 
