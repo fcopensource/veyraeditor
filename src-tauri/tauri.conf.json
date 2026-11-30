@@ -53,7 +53,6 @@
     "shortDescription": "AI-native desktop code editor",
     "category": "DeveloperTool",
     "macOS": {
-      "signingIdentity": "-",
       "minimumSystemVersion": "11.0"
     }
   },
