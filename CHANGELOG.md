@@ -3,7 +3,7 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
-## 0.12.0
+## 0.12.1
 
 **Claude Code, in a panel beside your code (optional)**
 - Open it with the sparkle on the right edge or Ctrl+Alt+C (⌥⌘C on a Mac). Chat with Anthropic's Claude Code about your project, with answers streaming in as Claude writes
