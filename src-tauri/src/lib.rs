@@ -40,6 +40,7 @@ fn plain(path: &Path) -> &Path { dunce::simplified(path) }
 /// A background command that never opens a console window. Release builds on Windows have no console of their own,
 /// so without CREATE_NO_WINDOW every git / gh / health-check call flashes a terminal window on screen.
 pub(crate) fn quiet(program: impl AsRef<std::ffi::OsStr>) -> Command {
+    #[cfg_attr(not(windows), allow(unused_mut))] // changed only on Windows (no console window)
     let mut command = Command::new(program);
     #[cfg(windows)] { use std::os::windows::process::CommandExt; command.creation_flags(0x0800_0000); }
     command

@@ -125,6 +125,33 @@ jobs:
           includeUpdaterJson: true
           args: ${{ matrix.args }}
 
+      # Tauri notarizes and staples the app inside the .dmg, not the .dmg itself. Notarize and staple the .dmg too
+      # (retrying, in case the runner's network drops while waiting for Apple), then replace it in the draft release.
+      - name: Notarize the macOS .dmg
+        if: matrix.platform == 'macos-latest'
+        shell: bash
+        env:
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          target=$(echo "${{ matrix.args }}" | sed -E 's/.*--target ([^ ]+).*/\1/')
+          dmg=$(find "src-tauri/target/$target/release/bundle/dmg" -maxdepth 1 -name '*.dmg' | head -1)
+          echo "DMG: $dmg"
+          for attempt in 1 2 3; do
+            if xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait --timeout 60m --output-format json > notary.json; then
+              cat notary.json
+              grep -q '"status" *: *"Accepted"' notary.json && break
+              echo "::error::Apple did not accept the .dmg"; exit 1
+            fi
+            echo "notarytool failed (attempt $attempt); retrying in 30 s"; sleep 30
+            [ "$attempt" = 3 ] && exit 1
+          done
+          xcrun stapler staple "$dmg"
+          version=$(node -p "require('./package.json').version")
+          gh release upload "v$version" "$dmg" --clobber --repo "$GITHUB_REPOSITORY"
+
       # Fail the release if a Mac build isn't signed with Developer ID, notarized and stapled.
       - name: Check the macOS signature and notarization
         if: matrix.platform == 'macos-latest'
@@ -141,6 +168,7 @@ jobs:
           spctl --assess --type execute --verbose=4 "$app"
           xcrun stapler validate "$app"
           spctl --assess --type open --context context:primary-signature --verbose=4 "$dmg"
+          xcrun stapler validate "$dmg"
 
   # The VS Code extensions (Veyra Live Server, Veyra Port Manager), attached to the same draft release.
   vscode-extension:
