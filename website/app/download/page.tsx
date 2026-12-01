@@ -52,7 +52,7 @@ export default async function DownloadPage(){
         <div><b>Automatic updates</b><span className="trust-ok">Cryptographically signed</span><p>Every update is signed with Veyra's update key, and installed copies verify the signature before installing anything.</p></div>
         <div><b>Microsoft Store</b><span className="trust-ok">Verified by Microsoft</span><p>Install from the <a href={MS_STORE_URL}>Microsoft Store</a> for a one-click install with no SmartScreen warning.</p></div>
         <div><b>Windows direct download</b><span className="trust-warn">Not signed yet</span><p>The .exe and .msi on this page aren't signed with a Microsoft code-signing certificate yet, so SmartScreen may warn on first run: choose More info → Run anyway.</p></div>
-        <div><b>Apple notarization</b><span className="trust-warn">Not yet (preview)</span><p>The app isn't notarized by Apple yet. The first time, right-click Veyra Studio → Open (see the <a href="/docs#install">install guide</a>).</p></div>
+        <div><b>Apple notarization</b><span className="trust-ok">Notarized by Apple</span><p>The Mac app is signed with an Apple Developer ID and notarized by Apple, so it opens without warnings, like any app from a known developer.</p></div>
         <div><b>Built in public</b><span className="trust-ok">GitHub Actions</span><p>Every release is built from the open-source code by GitHub Actions. Compare the SHA-256 checksums below with your download.</p></div>
       </div>
       {sums.length>0&&<details className="checksums"><summary>SHA-256 checksums for v{release?.version}</summary>
