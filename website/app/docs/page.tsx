@@ -45,8 +45,8 @@ export default function Docs(){
           <h3>Windows 10 and 11</h3>
           <p>The easiest way is the <a href="https://apps.microsoft.com/detail/XP8LKHC447THM1">Microsoft Store</a>: click <strong>Get</strong> and Veyra installs and opens, verified by Microsoft. You can also run the <code>.exe</code> installer from the download page (or the <code>.msi</code> for managed installs). The direct installer isn&apos;t signed with a Microsoft certificate yet, so SmartScreen may say <em>&quot;Windows protected your PC&quot;</em>: choose <strong>More info → Run anyway</strong>.</p>
           <h3>macOS 11 or newer</h3>
-          <p>Choose the <code>.dmg</code> for <strong>Apple silicon</strong> (M1 and later) or <strong>Intel</strong>, then drag <strong>Veyra Studio</strong> into Applications. The first time, <strong>right-click → Open</strong>, or allow it in <strong>System Settings → Privacy &amp; Security → Open Anyway</strong>.</p>
-          <Note warn>If macOS says the app &quot;is damaged and can&apos;t be opened&quot;, run this once in Terminal, then open it again: <code>xattr -cr &quot;/Applications/Veyra Studio.app&quot;</code></Note>
+          <p>Choose the <code>.dmg</code> for <strong>Apple silicon</strong> (M1 and later) or <strong>Intel</strong>, then drag <strong>Veyra Studio</strong> into Applications and open it. Veyra is signed and notarized by Apple, so it opens without warnings.</p>
+          <Note>Using a version older than 0.12.1? Update to the latest version: older Mac builds weren&apos;t notarized and needed right-click → Open the first time.</Note>
           <h3>Linux</h3>
           <p>Use the <code>.AppImage</code> on any 64-bit distribution (<code>chmod +x</code> it, then run it), or install the <code>.deb</code> (Debian, Ubuntu) or <code>.rpm</code> (Fedora, openSUSE) package. Veyra needs WebKitGTK 4.1 and glibc 2.35 or newer.</p>
         </section>

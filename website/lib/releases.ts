@@ -12,6 +12,24 @@ const releaseSignal = () => AbortSignal.timeout(Number(process.env.RELEASE_FETCH
 
 /** The latest release of Veyra, or of another repository such as fcopensource/salesforce-studio. */
 export async function latestRelease(repo = REPO): Promise<Release | null> {
+  const fromApi = await releaseFromApi(repo);
+  // The GitHub API is rate-limited (60 requests an hour without a token) and the host sometimes blocks it; the
+  // download page then kept showing an old version. Veyra's signed update manifest is a plain download, so use it.
+  return fromApi || (repo === REPO ? releaseFromManifest(await updateManifest()) : null);
+}
+
+/** Veyra's release from its update manifest (latest.json): the version and the installers it lists, plus the .dmg files,
+ *  which Tauri names the same way. Sizes and checksums aren't in the manifest, so they're left out. */
+export function releaseFromManifest(manifest: Manifest | null): Release | null {
+  if (!manifest?.version) return null;
+  const urls = new Set(Object.values(manifest.platforms || {}).map(p => p.url).filter(url => url && !url.endsWith(".tar.gz")));
+  const base = `https://github.com/${REPO}/releases/download/v${manifest.version}/`;
+  for (const arch of ["aarch64", "x64"]) urls.add(`${base}Veyra.Studio_${manifest.version}_${arch}.dmg`);
+  const assets = [...urls].map(url => ({ name: decodeURIComponent(url.split("/").pop() || ""), browser_download_url: url, size: 0, digest: null }));
+  return { version: manifest.version, publishedAt: manifest.pub_date || "", assets };
+}
+
+async function releaseFromApi(repo: string): Promise<Release | null> {
   try {
     const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
       headers: { Accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
