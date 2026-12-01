@@ -3,6 +3,14 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
+## 0.12.2
+
+**Mac**
+- The macOS .dmg downloads are now notarized and stapled by Apple too, not only the app inside them, so they pass every Gatekeeper check, even offline
+
+**Updates**
+- Your Mac, Windows or Linux copy of Veyra updates itself to this version: if it asks, choose Update and Veyra restarts on the new version
+
 ## 0.12.1
 
 **Claude Code, in a panel beside your code (optional)**
