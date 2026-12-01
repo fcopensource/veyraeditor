@@ -107,7 +107,7 @@ export const FAQ_GROUPS: { title: string; items: QA[] }[] = [
   { title: "Install & updates", items: [
     { q: "How do updates work?", a: "Veyra checks for new versions automatically. When one is ready, the Sign in button in the top-right corner turns into Update: click it, and Veyra installs the update and restarts. Updates are cryptographically signed and verified before installing, and Veyra asks before closing unsaved work. Help → Check for Updates checks right away." },
     { q: "Windows says \"Windows protected your PC\". Is Veyra safe?", a: "Yes. Install Veyra from the Microsoft Store to avoid the warning entirely: the Store version is verified by Microsoft and installs in one click. The installer downloaded directly from this site isn't signed with a Microsoft certificate yet, so SmartScreen may warn on first run; choose More info → Run anyway. Every release is built publicly on GitHub Actions from the open-source code." },
-    { q: "macOS says the app is damaged. What do I do?", a: "Run xattr -cr \"/Applications/Veyra Studio.app\" once in Terminal, then open Veyra again. On newer versions, right-click the app and choose Open the first time." },
+    { q: "Does Veyra open on a Mac without warnings?", a: "Yes. Since version 0.12.1, Veyra for Mac is signed with an Apple Developer ID and notarized by Apple, for both Apple silicon and Intel, so it opens like any app from a known developer. Older versions weren't notarized: if you still have one, download the latest version." },
   ]},
 ];
 export const FAQ: QA[] = FAQ_GROUPS[0].items;
