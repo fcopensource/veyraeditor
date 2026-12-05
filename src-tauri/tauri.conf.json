@@ -27,7 +27,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob: https:",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost https://open-vsx.org https://openvsx.eclipsecontent.org",
+        "connect-src": "'self' ipc: http://ipc.localhost https://open-vsx.org https://openvsx.eclipsecontent.org https://*.livekit.cloud wss://*.livekit.cloud",
         "worker-src": "'self' blob:",
         "media-src": "'self' data: blob:",
         "object-src": "'none'",
@@ -35,7 +35,9 @@
         "base-uri": "'none'",
         "form-action": "'none'"
       },
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
@@ -53,7 +55,8 @@
     "shortDescription": "AI-native desktop code editor",
     "category": "DeveloperTool",
     "macOS": {
-      "minimumSystemVersion": "11.0"
+      "minimumSystemVersion": "11.0",
+      "entitlements": "Entitlements.plist"
     }
   },
   "plugins": {
@@ -64,6 +67,13 @@
       ],
       "windows": {
         "installMode": "passive"
+      }
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "veyra"
+        ]
       }
     }
   }

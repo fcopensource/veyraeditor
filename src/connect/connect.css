@@ -1,0 +1,176 @@
+/* Veyra Connect: the live-room panel on the right edge. Uses the workbench's colors, so it follows the theme. */
+.connect-dock { position: relative; display: flex; flex: none; min-height: 0; width: var(--connect-width, 420px); border-left: 1px solid var(--line) }
+.connect-dock.hidden, .cx-panel.hidden { display: none }
+.connect-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 3 }
+.app .stripe-right > button.connect-stripe svg { color: #4fd1c5 }
+.connect-stripe { position: relative }
+.connect-stripe .badge { position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: #e5484d; color: #fff; font: 700 9px/14px system-ui, sans-serif }
+.connect-stripe.live::after { content: ""; position: absolute; left: 4px; bottom: 5px; width: 6px; height: 6px; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 2px var(--toolbar) }
+
+.cx-panel { --cx-accent: #4fd1c5; --cx-red: #e5484d; display: flex; flex-direction: column; width: 100%; min-width: 0; height: 100%; background: var(--sidebar); color: var(--text); font-size: 12.5px }
+.cx-head { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 12px; flex: none; border-bottom: 1px solid var(--line) }
+.cx-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px }
+.cx-logo { color: var(--cx-accent); flex: none }
+.cx-grow { flex: 1 }
+.cx-count { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 9px; background: var(--hover); color: var(--muted); font-size: 11px }
+.cx-head button, .cx-live-bar button:not(.cx-stop), .cx-person button, .cx-banner button, .cx-saved button { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: pointer; font-size: 11.5px }
+.cx-head button:hover, .cx-live-bar button:not(.cx-stop):hover, .cx-person button:hover:not(:disabled), .cx-banner button:hover, .cx-saved button:hover { background: var(--hover); color: var(--text) }
+.cx-body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden }
+.cx-center { display: grid; place-items: center; flex: 1 }
+.cx-muted { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin: 0 }
+.cx-muted a, .cx-account a { color: var(--cx-accent) }
+.cx-error { margin: 0; padding: 8px 10px; border: 1px solid #e5484d55; border-radius: 7px; background: #e5484d14; color: #ff9592; font-size: 11.5px; line-height: 1.5 }
+
+/* Forms */
+.cx-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--editor) }
+.cx-card h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; color: var(--bright) }
+.cx-card input, .cx-select select, .cx-compose textarea { width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0; background: var(--sidebar); color: var(--text); font: inherit }
+.cx-card input:focus, .cx-select select:focus, .cx-compose textarea:focus { border-color: var(--cx-accent); box-shadow: 0 0 0 2px #4fd1c522 }
+.cx-card label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 600 }
+.cx-primary, .cx-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 8px; font: 600 12.5px system-ui, sans-serif; cursor: pointer }
+.cx-primary { border: 0; background: linear-gradient(120deg, #6ee7d8, #38bdb0); color: #04201d }
+.cx-primary:hover:not(:disabled) { filter: brightness(1.08) }
+.cx-secondary { border: 1px solid var(--line); background: var(--hover); color: var(--text) }
+.cx-primary:disabled, .cx-secondary:disabled { opacity: .55; cursor: default }
+.cx-home, .cx-signin, .cx-prejoin { display: grid; align-content: start; gap: 12px; padding: 14px; overflow: auto }
+.cx-signin { margin: 14px; padding: 18px }
+.cx-hero { display: grid; justify-items: center; gap: 6px; padding: 6px 0 8px; text-align: center }
+.cx-hero svg { color: var(--cx-accent) }
+.cx-hero h2 { margin: 2px 0 0; font-size: 17px; color: var(--bright) }
+.cx-hero p { margin: 0; color: var(--muted); line-height: 1.55 }
+.cx-recent { gap: 4px }
+.cx-recent button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 0; border-radius: 6px; background: none; color: var(--text); cursor: pointer; text-align: left }
+.cx-recent button:hover { background: var(--hover) }
+.cx-recent span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cx-recent code, .cx-prejoin h3 code { color: var(--cx-accent); font-size: 11px }
+.cx-account { text-align: center }
+
+/* Before joining */
+.cx-prejoin h3 { margin: 0; font-size: 14px; color: var(--bright) }
+.cx-preview { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; background: #0b0d10 }
+.cx-preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1) }
+.cx-preview-off { display: grid; place-items: center; align-content: center; gap: 6px; height: 100%; color: #7a8089 }
+.cx-preview small { position: absolute; left: 8px; right: 8px; bottom: 8px; color: #ff9592 }
+.cx-toggles, .cx-row { display: flex; gap: 8px }
+.cx-row > * { flex: 1 }
+.cx-toggles button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--editor); color: var(--muted); cursor: pointer }
+.cx-toggles button.on { border-color: #4fd1c566; color: var(--text) }
+.cx-select { display: grid; gap: 5px; color: var(--muted); font-size: 11px }
+
+/* In the room */
+.cx-banner { display: flex; align-items: center; gap: 8px; margin: 8px 10px 0; padding: 7px 9px; border: 1px solid #f5a62355; border-radius: 7px; background: #f5a62314; color: #ffcb6b; font-size: 11.5px }
+.cx-banner span { flex: 1 }
+button.cx-banner { cursor: pointer; justify-content: center; font: inherit }
+.cx-rec-note { display: flex; align-items: center; gap: 6px; margin: 8px 10px 0; color: #ff8a8a; font-size: 11.5px; font-weight: 600 }
+.cx-rec-note svg { animation: cx-blink 1.2s infinite }
+@keyframes cx-blink { 50% { opacity: .25 } }
+.cx-saved { display: flex; align-items: center; gap: 7px; margin: 8px 10px 0; padding: 6px 8px; border: 1px solid #3ddc9744; border-radius: 7px; background: #3ddc9712; color: #8ff0c4; font-size: 11.5px }
+.cx-saved span { flex: 1 }
+.cx-roombar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px 0 }
+.cx-code { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #4fd1c544; border-radius: 7px; background: #4fd1c50f; color: var(--cx-accent); cursor: pointer }
+.cx-code code { color: var(--bright); letter-spacing: .5px }
+.cx-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; background: var(--hover); color: var(--muted); font-size: 11px }
+.cx-chip.host { color: #ffd166 }
+
+.cx-stage { display: grid; gap: 6px; padding: 8px 10px 0; flex: none; max-height: 46%; overflow: auto }
+.cx-screen { position: relative; overflow: hidden; border-radius: 9px; background: #000; aspect-ratio: 16 / 9 }
+.cx-screen video { width: 100%; height: 100%; object-fit: contain }
+.cx-screen:fullscreen video { object-fit: contain }
+.cx-label { position: absolute; left: 8px; bottom: 7px; padding: 2px 7px; border-radius: 5px; background: #000a; color: #fff; font-size: 11px }
+.cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px }
+.cx-grid.solo { grid-template-columns: 1fr }
+.cx-grid.strip { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) }
+.cx-tile { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: 9px; background: #15171b; outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .15s }
+.cx-tile.speaking { outline-color: var(--cx-accent) }
+.cx-video { position: absolute; inset: 0 }
+.cx-video video { width: 100%; height: 100%; object-fit: cover }
+video.mirror { transform: scaleX(-1) }
+.cx-avatar { position: absolute; inset: 0; display: grid; place-items: center; color: #0b0d10; font: 700 20px system-ui, sans-serif }
+.cx-avatar::before { content: ""; position: absolute; width: 52px; height: 52px; border-radius: 50%; background: var(--who) }
+.cx-avatar { isolation: isolate } .cx-avatar::before { z-index: -1 }
+.cx-grid.strip .cx-avatar::before { width: 34px; height: 34px } .cx-grid.strip .cx-avatar { font-size: 13px }
+.cx-name { position: absolute; left: 5px; bottom: 5px; right: 5px; display: flex; align-items: center; gap: 4px; overflow: hidden; padding: 2px 6px; border-radius: 5px; background: #000a; color: #fff; font-size: 10.5px; white-space: nowrap; text-overflow: ellipsis; width: fit-content; max-width: calc(100% - 10px) }
+.cx-crown { color: #ffd166; flex: none }
+.cx-hand { position: absolute; top: 5px; left: 6px; font-size: 16px; animation: cx-wave 1s ease-in-out 2 }
+@keyframes cx-wave { 50% { transform: rotate(18deg) } }
+.cx-capture, .cx-full, .cx-tile-actions button { display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 6px; background: #000a; color: #fff; cursor: pointer; opacity: 0; transition: opacity .15s }
+.cx-capture { position: absolute; top: 5px; right: 5px }
+.cx-full { position: absolute; top: 5px; right: 33px }
+.cx-tile-actions { position: absolute; top: 5px; left: 5px; display: flex; gap: 4px }
+.cx-tile:hover .cx-capture, .cx-screen:hover .cx-capture, .cx-screen:hover .cx-full, .cx-tile:hover .cx-tile-actions button { opacity: 1 }
+.cx-tile-actions button:disabled { opacity: .3 }
+
+.cx-tabs { display: flex; gap: 2px; margin: 8px 10px 0; padding: 3px; border-radius: 8px; background: var(--editor); flex: none }
+.cx-tabs button { position: relative; display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 5px; height: 28px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; font: 600 11.5px system-ui, sans-serif }
+.cx-tabs button.on { background: var(--hover); color: var(--bright) }
+.cx-tabs i { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--cx-red); color: #fff; font: 700 10px/16px system-ui, sans-serif; font-style: normal }
+.cx-tabs i.dot { min-width: 7px; width: 7px; height: 7px; padding: 0; background: #3ddc97 }
+.cx-tabs small { color: var(--muted); font-weight: 500 }
+.cx-tab { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 6px }
+
+/* Chat */
+.cx-chat { display: flex; flex-direction: column; flex: 1; min-height: 0 }
+.cx-messages { flex: 1; overflow: auto; padding: 4px 12px 8px; user-select: text }
+.cx-empty { margin-top: 18px; text-align: center }
+.cx-system { margin: 7px 0; color: var(--muted); font-size: 11px; text-align: center }
+.cx-message { margin-top: 2px }
+.cx-meta { display: flex; align-items: baseline; gap: 7px; margin-top: 9px }
+.cx-meta b { font-size: 12px }
+.cx-meta time { color: var(--muted); font-size: 10px }
+.cx-text { line-height: 1.5; overflow-wrap: anywhere }
+.cx-text p { margin: 2px 0 }
+.cx-text a { color: var(--cx-accent) }
+.cx-text code { padding: 1px 4px; border-radius: 4px; background: var(--hover); font: 11.5px 'JetBrains Mono', Menlo, Consolas, monospace }
+.cx-text pre { margin: 5px 0; padding: 9px 10px; overflow: auto; border: 1px solid var(--line); border-radius: 7px; background: var(--editor) }
+.cx-text pre code { padding: 0; background: none; white-space: pre }
+.cx-compose { display: flex; align-items: flex-end; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line) }
+.cx-compose textarea { height: auto; min-height: 34px; max-height: 120px; padding: 8px 10px; resize: none; line-height: 1.4; field-sizing: content }
+.cx-compose button { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--editor); color: var(--muted); cursor: pointer }
+.cx-compose button:hover:not(:disabled) { color: var(--text) }
+.cx-compose .cx-send { border: 0; background: var(--cx-accent); color: #04201d }
+.cx-compose .cx-send:disabled { opacity: .4 }
+
+/* Live code */
+.cx-code-empty { display: grid; justify-items: center; align-content: center; gap: 12px; flex: 1; padding: 20px; color: var(--muted); text-align: center; line-height: 1.55 }
+.cx-code-empty svg { color: var(--cx-accent) }
+.cx-code-empty p { margin: 0; max-width: 300px }
+.cx-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11.5px; cursor: pointer }
+.cx-check.small { font-size: 11px }
+.cx-check input { accent-color: var(--cx-accent) }
+.cx-live { display: flex; flex-direction: column; flex: 1; min-height: 0 }
+.cx-live-bar { display: flex; align-items: center; gap: 6px; padding: 2px 10px 6px }
+.cx-live-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #3ddc97; box-shadow: 0 0 0 3px #3ddc9726; animation: cx-blink 2s infinite }
+.cx-live-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.cx-live-title code { color: var(--bright) }
+.cx-stop { height: 24px; padding: 0 9px; border: 1px solid #e5484d66; border-radius: 6px; background: #e5484d1a; color: #ff9592; cursor: pointer; font-size: 11px }
+.cx-live-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 10px 6px; color: var(--muted); font-size: 11px; line-height: 1.45 }
+.cx-live-editor { flex: 1; min-height: 120px; border-top: 1px solid var(--line) }
+.cx-live-mine { display: grid; justify-items: center; align-content: center; gap: 8px; flex: 1; padding: 20px; color: var(--muted); text-align: center }
+.cx-live-mine svg { color: #3ddc97 }
+.cx-live-mine p { margin: 0; max-width: 300px; line-height: 1.55 }
+
+/* People */
+.cx-people { flex: 1; overflow: auto; padding: 2px 10px 10px }
+.cx-host-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px }
+.cx-host-tools button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--editor); color: var(--text); cursor: pointer; font-size: 11.5px }
+.cx-host-tools button:hover { border-color: var(--cx-accent) }
+.cx-host-tools .danger { color: #ff9592; border-color: #e5484d55 }
+.cx-person { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-radius: 7px; color: var(--muted) }
+.cx-person:hover { background: var(--hover) }
+.cx-mini { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; color: #0b0d10; font: 700 10.5px system-ui, sans-serif }
+.cx-person-name { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; color: var(--text); white-space: nowrap; text-overflow: ellipsis }
+.cx-off { color: #e5484d }
+
+/* Controls */
+.cx-controls { display: flex; justify-content: center; gap: 7px; padding: 9px 10px 11px; flex: none; border-top: 1px solid var(--line); background: var(--sidebar) }
+.cx-control, .cx-leave { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--editor); color: var(--muted); cursor: pointer; transition: background .15s, color .15s, transform .1s }
+.cx-control:hover, .cx-leave:hover { transform: translateY(-1px) }
+.cx-control.on { background: var(--hover); color: var(--bright) }
+.cx-control:not(.on):not(.accent):not(.rec) { color: #ff9592; border-color: #e5484d44 }
+.cx-control.accent.on { background: #4fd1c522; border-color: #4fd1c588; color: var(--cx-accent) }
+.cx-control.rec.on { background: #e5484d; border-color: #e5484d; color: #fff; animation: cx-pulse 1.6s infinite }
+@keyframes cx-pulse { 50% { box-shadow: 0 0 0 5px #e5484d33 } }
+.cx-leave { width: 52px; border-radius: 20px; border: 0; background: var(--cx-red); color: #fff }
+
+.app.light .cx-tile, .app.light .cx-preview { background: #e8eaee }
+.app.light .cx-avatar { color: #fff }

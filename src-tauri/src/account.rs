@@ -118,6 +118,17 @@ pub async fn veyra_sign_out(app: AppHandle, state: State<'_, AccountState>) -> R
     set_token(&app, &state, None)
 }
 
+/* ---------- Other Veyra services (Veyra Connect) ---------- */
+pub(crate) const SIGNED_OUT: &str = "Sign in to your Veyra account first: click Sign in at the top right.";
+
+/// POSTs to veyraeditor.com as the signed-in user; the token stays here, in the Rust side.
+pub(crate) async fn site_post(app: &AppHandle, state: &AccountState, path: &str, body: Value) -> Result<Value> {
+    let Some(token) = token(app, state)? else { return Err(SIGNED_OUT.into()) };
+    let response = client()?.post(format!("{}{path}", veyra_site())).bearer_auth(token).json(&body).send().await.map_err(|_| OFFLINE.to_string())?;
+    if response.status().as_u16() == 401 { set_token(app, state, None)?; return Err(SIGNED_OUT.into()); }
+    response_json(response).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

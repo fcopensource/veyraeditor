@@ -48,3 +48,14 @@
 
 /* Veyra Studio's real download count on the Download page. */
 .page-head .download-count{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:4px 12px;border-radius:999px;color:var(--mint,#68f4d1);background:#68f4d114;border:1px solid #68f4d133;font:700 12px var(--font-mono,monospace);letter-spacing:.3px}
+
+/* Veyra Connect invite page (/connect/<code>) */
+.connect-invite .page-head span{display:inline-flex;align-items:center;gap:6px}
+.connect-invite .page-head p{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px}
+.connect-steps{display:grid;justify-items:center;gap:16px;max-width:520px;margin:0 auto;padding:34px 30px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#111722,#090d14);text-align:center}
+.connect-steps p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.connect-open{display:inline-flex;align-items:center;justify-content:center;min-width:240px;padding:14px 26px;border-radius:12px;background:linear-gradient(120deg,#dffff7,#70e7ca);color:#06100d;font-weight:800;text-decoration:none}
+.connect-code{display:inline-flex;align-items:center;gap:12px;padding:12px 18px;border:1px solid #68f4d140;border-radius:12px;background:#68f4d10d;color:var(--mint,#68f4d1);cursor:pointer}
+.connect-code code{font:700 22px var(--font-mono,monospace);letter-spacing:2px;color:#e8fff8}
+.connect-note{font-size:12px!important}
+.connect-note a{color:var(--mint,#68f4d1)}

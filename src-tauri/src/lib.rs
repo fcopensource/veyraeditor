@@ -4,9 +4,11 @@ use std::{collections::HashMap, fs, io::{Read, Write}, path::{Component, Path, P
 use tauri::{Emitter, Manager, State, ipc::Channel};
 use tauri::menu::{MenuBuilder, MenuItem, SubmenuBuilder};
 use tauri_plugin_dialog::DialogExt;
+use tauri::webview::{PermissionKind, PermissionResponse};
 mod account;
 mod claude;
 mod cli;
+mod connect;
 mod dap;
 mod health;
 mod live;
@@ -82,7 +84,7 @@ fn application_menu(app:&tauri::App)->tauri::Result<tauri::menu::Menu<tauri::Wry
         &menu_item(app,"view.search","Search","CmdOrCtrl+Shift+F")?,&menu_item(app,"view.git","Source Control","Ctrl+Shift+G")?,
         &menu_item(app,"view.extensions","Extensions","CmdOrCtrl+Shift+X")?,&menu_item(app,"view.problems","Problems","CmdOrCtrl+Shift+M")?,
         &menu_item(app,"view.terminal","Terminal","Ctrl+`")?,&menu_item(app,"view.panel","Toggle Panel","CmdOrCtrl+J")?,&menu_item(app,"view.wordWrap","Word Wrap","Alt+Z")?,&menu_item(app,"view.split","Split Editor","CmdOrCtrl+\\")?,
-        &menu_item(app,"view.markdownPreview","Markdown Preview","CmdOrCtrl+Shift+V")?,&menu_item(app,"view.zen","Zen Mode","")?,&menu_item(app,"view.zoomIn","Zoom In","CmdOrCtrl+=")?,&menu_item(app,"view.zoomOut","Zoom Out","CmdOrCtrl+-")?,&menu_item(app,"view.zoomReset","Reset Zoom","CmdOrCtrl+0")?
+        &menu_item(app,"view.markdownPreview","Markdown Preview","CmdOrCtrl+Shift+V")?,&menu_item(app,"view.connect","Veyra Connect","")?,&menu_item(app,"view.zen","Zen Mode","")?,&menu_item(app,"view.zoomIn","Zoom In","CmdOrCtrl+=")?,&menu_item(app,"view.zoomOut","Zoom Out","CmdOrCtrl+-")?,&menu_item(app,"view.zoomReset","Reset Zoom","CmdOrCtrl+0")?
     ]).build()?;
     let go=SubmenuBuilder::new(app,"Go").items(&[
         &menu_item(app,"go.file","Go to File…","CmdOrCtrl+P")?,&menu_item(app,"go.symbol","Go to Symbol in Editor…","CmdOrCtrl+Shift+O")?,
@@ -488,7 +490,8 @@ async fn git_discard(state:State<'_,Workspace>,path:String)->Result<String>{let 
 #[tauri::command]
 async fn git_commit(state:State<'_,Workspace>,message:String,amend:Option<bool>)->Result<String>{
     let message=message.trim().to_string();let amend=amend.unwrap_or(false);
-    if message.is_empty()&&!amend{return Err("Enter a commit message".into());}if message.len()>5000{return Err("Commit message is too long".into());}
+    if message.is_empty()&&!amend{return Err("Enter a commit message".into());}
+    if message.len()>5000{return Err("Commit message is too long".into());}
     let mut args=vec!["commit".to_string()];if amend{args.push("--amend".into());}
     if message.is_empty(){args.push("--no-edit".into());}else{args.push("-m".into());args.push(message);}
     let root=root(&state)?;tauri::async_runtime::spawn_blocking(move||git_run(root,args)).await.map_err(err)?
@@ -593,7 +596,12 @@ fn quit(app: tauri::AppHandle, state: State<Workspace>) { state.dirty.store(fals
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default().manage(Workspace::default()).manage(account::AccountState::default()).manage(lsp::LspState::default()).manage(claude::ClaudeState::default()).manage(dap::DapState::default()).manage(live::LiveState::default())
+    tauri::Builder::default().manage(Workspace::default()).manage(account::AccountState::default()).manage(lsp::LspState::default()).manage(claude::ClaudeState::default()).manage(dap::DapState::default()).manage(live::LiveState::default()).manage(connect::ConnectState::default())
+        // Veyra Connect: the room asks for the camera, microphone and screen; the OS still asks the user the first time.
+        // Only Veyra's own pages run in this webview (the CSP blocks frames and remote scripts).
+        .on_permission_request(|_, kind| match kind { PermissionKind::Camera | PermissionKind::Microphone | PermissionKind::DisplayCapture => PermissionResponse::Allow, _ => PermissionResponse::Default })
+        // veyra://connect/<code> invite links open Veyra straight into the room.
+        .plugin(tauri_plugin_deep_link::init())
         // Opens links (sign in, Live Server pages, extension homepages) in the default browser.
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -601,6 +609,9 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app|{
             app.set_menu(application_menu(app)?)?;
+            // Windows and Linux learn about veyra:// links from the installer; register again for portable copies (AppImage).
+            #[cfg(any(windows, target_os="linux"))]
+            { use tauri_plugin_deep_link::DeepLinkExt; let _ = app.deep_link().register_all(); }
             // Windows and Linux: the toolbar is the title bar (main menu behind ☰, window buttons on the right).
             // macOS keeps its system menu bar and window buttons.
             #[cfg(not(target_os="macos"))]
@@ -608,7 +619,7 @@ pub fn run() {
             Ok(())
         })
         .on_menu_event(|app,event|{let _=app.emit("menu-command",event.id().as_ref());})
-        .invoke_handler(tauri::generate_handler![choose_folder, open_folder, platform_info, list_directory, read_file, read_file_base64, save_file, create_entry, rename_file, trash_file, copy_entry, duplicate_entry, reveal_in_finder, project_files, search_workspace, replace_in_files, git_status, git_diff, git_show, git_stage_all, git_unstage_all, git_discard_all, git_branches, git_switch, git_stash, git_file_history, health::health_check, lsp::lsp_status, lsp::lsp_install, lsp::lsp_uninstall, lsp::lsp_start, lsp::lsp_send, lsp::lsp_stop, lsp::prettier_format, cli::claude_code_status, claude::claude_chat_start, claude::claude_chat_send, claude::claude_chat_stop, claude::claude_auth_status, dap::dap_status, dap::dap_install, dap::dap_uninstall, dap::dap_start, dap::dap_send, dap::dap_stop, live::live_start, live::live_stop, live::live_status, git_stage, git_unstage, git_discard, git_commit, git_log, git_graph, github_info, github_login, github_open, git_remote_action, terminal_start, terminal_write, terminal_resize, terminal_stop, set_dirty, quit, account::veyra_sign_in, account::veyra_account, account::veyra_sign_out])
+        .invoke_handler(tauri::generate_handler![choose_folder, open_folder, platform_info, list_directory, read_file, read_file_base64, save_file, create_entry, rename_file, trash_file, copy_entry, duplicate_entry, reveal_in_finder, project_files, search_workspace, replace_in_files, git_status, git_diff, git_show, git_stage_all, git_unstage_all, git_discard_all, git_branches, git_switch, git_stash, git_file_history, health::health_check, lsp::lsp_status, lsp::lsp_install, lsp::lsp_uninstall, lsp::lsp_start, lsp::lsp_send, lsp::lsp_stop, lsp::prettier_format, cli::claude_code_status, claude::claude_chat_start, claude::claude_chat_send, claude::claude_chat_stop, claude::claude_auth_status, dap::dap_status, dap::dap_install, dap::dap_uninstall, dap::dap_start, dap::dap_send, dap::dap_stop, live::live_start, live::live_stop, live::live_status, git_stage, git_unstage, git_discard, git_commit, git_log, git_graph, github_info, github_login, github_open, git_remote_action, terminal_start, terminal_write, terminal_resize, terminal_stop, set_dirty, quit, account::veyra_sign_in, account::veyra_account, account::veyra_sign_out, connect::connect_create, connect::connect_join, connect::connect_host, connect::connect_record_start, connect::connect_record_append, connect::connect_record_finish, connect::connect_save_image, connect::connect_reveal])
         .on_window_event(|window, event| { if let tauri::WindowEvent::CloseRequested { api, .. } = event { if window.state::<Workspace>().dirty.load(Ordering::SeqCst) { api.prevent_close(); let _ = window.emit("confirm-quit", ()); } } })
         .build(tauri::generate_context!()).expect("error while running Veyra")
         .run(|app, event| { if let tauri::RunEvent::ExitRequested { api, .. } = event { if app.state::<Workspace>().dirty.load(Ordering::SeqCst) { api.prevent_exit(); let _ = app.emit("confirm-quit", ()); } } });
