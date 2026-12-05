@@ -14,6 +14,29 @@ in-app update prompt. Headings must be `## <version>`.
 - Raise your hand, and record the meeting (everyone is told) to your Videos/Veyra Connect folder
 - Host controls: lock the room, mute or remove someone, let guests edit, or end the room for everyone
 
+## 0.13.1
+
+**Zen mode**
+- Ctrl+K Z (⌘K Z on a Mac), or View → Zen Mode: everything but your code steps aside. Press Esc twice, or click Exit Zen mode, and your side bar and panels come back as they were
+
+**Zoom the editor**
+- Ctrl/⌘ + = and Ctrl/⌘ + - make the code bigger or smaller, with the line height to match; Ctrl/⌘ + 0 resets it
+
+**Markdown preview**
+- Ctrl+Shift+V (⇧⌘V) opens a live preview beside any Markdown file. It updates as you type, and links to other files open them in Veyra
+
+**Tidy files on save** (Settings → Files)
+- Trim trailing whitespace on save, and Insert final newline on save. Both are off until you turn them on; Markdown keeps its two-space line breaks, and one Undo takes the clean-up back
+
+**Menu items that now work**
+- Reopen Closed Editor (Ctrl/⌘+Shift+T), Toggle Panel (Ctrl/⌘+J), Clear Terminal and Run → Start Debugging were in the menus but did nothing. They work now, and Windows and Linux have them in the title-bar menu too
+
+**Mac**
+- The .dmg downloads are notarized and stapled by Apple too, not only the app inside them
+
+**Security**
+- Updated DOMPurify, which cleans the HTML in the Markdown preview, for a newly reported advisory
+
 ## 0.13.0
 
 **Zen mode**
