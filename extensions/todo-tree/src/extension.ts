@@ -136,7 +136,9 @@ class Tree implements vscode.TreeDataProvider<Node> {
     if (!node) {
       if (config().get<string>("groupBy", "file") === "tag") {
         const order = [...new Set([...tags(), ...entries.flatMap(e => e.todos.map(t => t.tag))])];
-        return order.map(tag => ({ kind: "tag" as const, tag, items: entries.flatMap(entry => entry.todos.filter(t => t.tag === tag).map(todo => ({ entry, todo }))) })).filter(n => n.items.length);
+        // Files in path order, as when grouped by file: the scan finishes in a different order on each machine.
+        const sorted = [...entries].sort((a, b) => a.path.localeCompare(b.path));
+        return order.map(tag => ({ kind: "tag" as const, tag, items: sorted.flatMap(entry => entry.todos.filter(t => t.tag === tag).map(todo => ({ entry, todo }))) })).filter(n => n.items.length);
       }
       return folderChildren(buildTree(entries.map(e => ({ path: e.path, todos: e.todos }))));
     }
