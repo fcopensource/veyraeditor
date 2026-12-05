@@ -48,6 +48,10 @@ import {startPathIntellisense} from './features/pathIntellisense';
 import {startNpmIntellisense} from './features/npmIntellisense';
 import {TodoPanel} from './TodoPanel';
 import {ClaudePanel,type ClaudeRequest} from './claude/ClaudePanel';
+import {ConnectPanel,type EditorSource} from './connect/ConnectPanel';
+import {parseRoomCode} from './connect/api';
+import {getCurrent as deepLinks,onOpenUrl} from '@tauri-apps/plugin-deep-link';
+import {Video as ConnectIcon} from "lucide-react";
 import type {EditorContext} from './claude/protocol';
 import {Sparkles} from "lucide-react";
 import {ListTodo} from "lucide-react";
@@ -156,6 +160,13 @@ export default function App() {
   // Claude Code panel, on the right. Mounted on first open and then kept, so a conversation survives closing it.
   const [claudeOpen,setClaudeOpen]=useState(false);
   const [claudeMounted,setClaudeMounted]=useState(false);
+  // Veyra Connect: live rooms in a panel on the right, like Claude Code.
+  const [connectOpen,setConnectOpen]=useState(false);
+  const [connectMounted,setConnectMounted]=useState(false);
+  const [connectWide,setConnectWide]=useState(false);
+  const [connectUnread,setConnectUnread]=useState(0);
+  const [connectJoin,setConnectJoin]=useState<{code:string;nonce:number}|null>(null);
+  const [connectWidth,setConnectWidth]=useState(()=>{const w=Number(localStorage.getItem("veyra.connect.width"));return w>=320&&w<=900?w:420;});
   const [claudeWidth,setClaudeWidth]=useState(()=>{const w=Number(localStorage.getItem("veyra.claude.width"));return w>=300&&w<=760?w:420;});
   const [claudeRequest,setClaudeRequest]=useState<ClaudeRequest|null>(null);
   const [claudeContext,setClaudeContext]=useState<EditorContext|undefined>();
@@ -552,6 +563,17 @@ export default function App() {
     const problems=withProblems?monaco.editor.getModelMarkers({resource:model.uri}).filter(m=>m.severity>=monaco.MarkerSeverity.Warning&&m.startLineNumber>=first&&m.startLineNumber<=last).map(m=>({line:m.startLineNumber,message:m.message,severity:m.severity===monaco.MarkerSeverity.Error?"error":"warning"})):undefined;
     return {path,language:model.getLanguageId(),selection,problems};
   }
+  function openConnect(){setConnectMounted(true);setConnectOpen(true);}
+  function toggleConnect(){setConnectMounted(true);setConnectOpen(open=>!open);}
+  /** Share the open file live, or send the selection to the room's chat. */
+  function connectCommand(what:"share-file"|"send-selection"){openConnect();window.setTimeout(()=>window.dispatchEvent(new CustomEvent("veyra-connect",{detail:what})),0);}
+  /** The open file, for Connect: its model, the editor showing it, and the selected text. */
+  function editorSource():EditorSource{
+    const instance=editor.current,model=instance?.getModel(),path=state.current.active;
+    if(!instance||!model||!path||path.startsWith(PAGE_PREFIX))return null;
+    const selection=instance.getSelection();
+    return {path,language:languageFor(path),model,editor:instance,selection:selection&&!selection.isEmpty()?model.getValueInRange(selection):""};
+  }
   function openClaude(){setClaudeMounted(true);setClaudeOpen(true);}
   function toggleClaude(){setClaudeMounted(true);setClaudeOpen(open=>!open);}
   /** Opens Claude with the selection attached: send=false puts the text in the box to finish, send=true sends it. */
@@ -590,7 +612,7 @@ export default function App() {
   }
   /** Menu items and shortcuts added in 0.13. On a Mac a menu shortcut can arrive as a key press and then a menu event: run it once. */
   function runExtra(id:string,source:"key"|"menu"){
-    const extra:Record<string,()=>void>={"view.zen":toggleZen,"view.zoomIn":()=>zoom(1),"view.zoomOut":()=>zoom(-1),"view.zoomReset":()=>zoom(0),"file.reopenClosed":reopenClosed,"view.panel":togglePanel,"view.markdownPreview":toggleMarkdownPreview,"terminal.clear":clearTerminal};
+    const extra:Record<string,()=>void>={"view.zen":toggleZen,"view.connect":toggleConnect,"view.zoomIn":()=>zoom(1),"view.zoomOut":()=>zoom(-1),"view.zoomReset":()=>zoom(0),"file.reopenClosed":reopenClosed,"view.panel":togglePanel,"view.markdownPreview":toggleMarkdownPreview,"terminal.clear":clearTerminal};
     const action=extra[id];if(!action)return false;
     const now=Date.now();
     if(source==="key")lastExtra.current={id,at:now};else if(lastExtra.current.id===id&&now-lastExtra.current.at<150)return true;
@@ -628,7 +650,7 @@ export default function App() {
     {name:"Format document",shortcut:"⇧⌥F",run:()=>editor.current?.getAction("editor.action.formatDocument")?.run()},
     {name:"Reload file from disk",shortcut:"",run:reload},{name:"Rename file",shortcut:"",run:rename},
     {name:"Move file to Trash",shortcut:"",run:trash},{name:"Open terminal",shortcut:"⌃`",run:showTerminal},
-    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Toggle Zen mode",shortcut:"⌘K Z",run:toggleZen},{name:"Zoom in",shortcut:"⌘=",run:()=>zoom(1)},{name:"Zoom out",shortcut:"⌘-",run:()=>zoom(-1)},{name:"Reset zoom",shortcut:"⌘0",run:()=>zoom(0)},{name:"Reopen closed editor",shortcut:"⇧⌘T",run:reopenClosed},{name:"Toggle panel",shortcut:"⌘J",run:togglePanel},{name:"Markdown: Open preview to the side",shortcut:"⇧⌘V",run:toggleMarkdownPreview},{name:"Terminal: Clear",shortcut:"",run:clearTerminal},{name:"Claude Code: Open",shortcut:"⌥⌘C",run:openClaude},{name:"Claude Code: Ask about the selection",shortcut:"⌥⌘K",run:()=>askClaude("",false)},{name:"Claude Code: Fix problems in this file",shortcut:"",run:()=>askClaude(FIX_PROMPT,true,true)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
+    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Connect: Open live rooms",shortcut:"",run:openConnect},{name:"Connect: Share this file live",shortcut:"",run:()=>connectCommand("share-file")},{name:"Connect: Send selection to chat",shortcut:"",run:()=>connectCommand("send-selection")},{name:"Toggle Zen mode",shortcut:"⌘K Z",run:toggleZen},{name:"Zoom in",shortcut:"⌘=",run:()=>zoom(1)},{name:"Zoom out",shortcut:"⌘-",run:()=>zoom(-1)},{name:"Reset zoom",shortcut:"⌘0",run:()=>zoom(0)},{name:"Reopen closed editor",shortcut:"⇧⌘T",run:reopenClosed},{name:"Toggle panel",shortcut:"⌘J",run:togglePanel},{name:"Markdown: Open preview to the side",shortcut:"⇧⌘V",run:toggleMarkdownPreview},{name:"Terminal: Clear",shortcut:"",run:clearTerminal},{name:"Claude Code: Open",shortcut:"⌥⌘C",run:openClaude},{name:"Claude Code: Ask about the selection",shortcut:"⌥⌘K",run:()=>askClaude("",false)},{name:"Claude Code: Fix problems in this file",shortcut:"",run:()=>askClaude(FIX_PROMPT,true,true)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
   ];
   const paletteCommands:PaletteCommand[]=commands.map(command=>({...command,id:command.name}));
 
@@ -825,9 +847,17 @@ export default function App() {
     instance.addAction({id:'veyra.claude.ask',label:'Ask Claude About This',contextMenuGroupId:'navigation',contextMenuOrder:0.5,keybindings:[monaco.KeyMod.CtrlCmd|monaco.KeyMod.Alt|monaco.KeyCode.KeyK],run:()=>askClaude("",false)});
     // Zen mode: Ctrl/Cmd+K Z, as in VS Code.
     instance.addAction({id:'veyra.zen',label:'Toggle Zen Mode',keybindings:[monaco.KeyMod.chord(monaco.KeyMod.CtrlCmd|monaco.KeyCode.KeyK,monaco.KeyCode.KeyZ)],run:()=>{window.dispatchEvent(new CustomEvent("veyra-menu",{detail:"view.zen"}));}});
+    instance.addAction({id:'veyra.connect.send',label:'Send to Veyra Connect Chat',contextMenuGroupId:'navigation',contextMenuOrder:0.7,run:()=>connectCommand("send-selection")});
     instance.addAction({id:'veyra.claude.fix',label:'Fix with Claude',contextMenuGroupId:'navigation',contextMenuOrder:0.6,run:()=>askClaude(FIX_PROMPT,true,true)});
     instance.focus();
   };
+  // Invite links (veyra://connect/<code>) open Veyra Connect and join that room.
+  useEffect(()=>{
+    const handle=(urls:string[]|null)=>{const code=(urls||[]).map(parseRoomCode).find(Boolean);if(code){setConnectMounted(true);setConnectOpen(true);setConnectJoin({code,nonce:Date.now()});}};
+    void deepLinks().then(handle).catch(()=>{});
+    const stop=onOpenUrl(handle).catch(()=>null);
+    return()=>{void stop.then(unlisten=>unlisten?.());};
+  },[]);
   // Ctrl+Alt+C (⌥⌘C) shows or hides Claude Code. (Ctrl+Esc, the Claude Code shortcut in VS Code, opens the Start menu on Windows.)
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.altKey&&!e.shiftKey&&e.code==="KeyC"){e.preventDefault();e.stopPropagation();toggleClaude();}};
@@ -919,7 +949,11 @@ export default function App() {
         <div className="claude-resize" role="separator" aria-orientation="vertical" aria-label="Resize Claude Code" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const right=e.currentTarget.parentElement!.getBoundingClientRect().right;setClaudeWidth(Math.round(Math.max(300,Math.min(760,right-e.clientX))));}} onPointerUp={e=>{e.currentTarget.releasePointerCapture(e.pointerId);localStorage.setItem("veyra.claude.width",String(claudeWidth));}}/>
         <ClaudePanel root={root} visible={claudeOpen} context={claudeContext} currentContext={()=>editorContext()} request={claudeRequest} onClose={()=>setClaudeOpen(false)} onOpenFile={(path,line)=>void openFile(path,line)} onFilesChanged={()=>{void diskCheck.current();void refreshGit();void refresh();}}/>
       </div>}
-      <nav className="stripe-right" aria-label="Right tool windows"><button title={"Claude Code · "+keys("⌥⌘C")} aria-label="Claude Code" className={"claude-stripe"+(claudeOpen?" selected":"")} onClick={toggleClaude}><Sparkles size={16}/></button><button title="Health monitor" aria-label="Health monitor" className={panel==='health'&&sidebar?'selected':''} onClick={()=>{setPanel('health');setSidebar(true);void checkHealth();}}><HeartPulse size={16}/></button></nav>
+      {connectMounted&&<div className={"connect-dock"+(connectOpen?"":" hidden")} style={{"--connect-width":(connectWide?Math.max(connectWidth,720):connectWidth)+"px"} as CSSProperties}>
+        <div className="connect-resize" role="separator" aria-orientation="vertical" aria-label="Resize Veyra Connect" onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const right=e.currentTarget.parentElement!.getBoundingClientRect().right;setConnectWide(false);setConnectWidth(Math.round(Math.max(320,Math.min(900,right-e.clientX))));}} onPointerUp={e=>{e.currentTarget.releasePointerCapture(e.pointerId);localStorage.setItem("veyra.connect.width",String(connectWidth));}}/>
+        <ConnectPanel visible={connectOpen} onClose={()=>setConnectOpen(false)} notify={setStatus} onUnread={setConnectUnread} editorSource={editorSource} joinRequest={connectJoin} wide={connectWide} onWide={setConnectWide}/>
+      </div>}
+      <nav className="stripe-right" aria-label="Right tool windows"><button title="Veyra Connect · live rooms" aria-label="Veyra Connect" className={"connect-stripe"+(connectOpen?" selected":"")} onClick={toggleConnect}><ConnectIcon size={16}/>{connectUnread>0&&!connectOpen&&<span className="badge">{connectUnread>9?"9+":connectUnread}</span>}</button><button title={"Claude Code · "+keys("⌥⌘C")} aria-label="Claude Code" className={"claude-stripe"+(claudeOpen?" selected":"")} onClick={toggleClaude}><Sparkles size={16}/></button><button title="Health monitor" aria-label="Health monitor" className={panel==='health'&&sidebar?'selected':''} onClick={()=>{setPanel('health');setSidebar(true);void checkHealth();}}><HeartPulse size={16}/></button></nav>
     </div>
     {zen&&<button className="zen-exit" title="Leave Zen mode (Esc Esc)" onClick={toggleZen}><X size={13}/>Exit Zen mode</button>}
     <footer className={"statusbar"+(debug.status==="starting"||debug.status==="running"||debug.status==="paused"?" debugging":"")}><span className="status-crumbs" aria-label="Location">{root?<><Folder size={12}/><span>{projectName}</span>{file&&!activePage&&file.path.split("/").map((part,i)=><span className="crumb" key={i}><ChevronRight size={11}/>{part}</span>)}</>:<span>Veyra Studio</span>}</span>{(branchInfo.ahead>0||branchInfo.behind>0)&&<button title={`${branchInfo.behind} to pull, ${branchInfo.ahead} to push`} onClick={()=>{setPanel("git");setSidebar(true);}}>{branchInfo.behind>0&&<><ArrowDown size={11}/>{branchInfo.behind}</>}{branchInfo.ahead>0&&<><ArrowUp size={11}/>{branchInfo.ahead}</>}</button>}<button className={"health-pill "+(health?.grade||"")} title={health?`Veyra health ${health.score}/100 · click for details`:"Checking Veyra health…"} aria-label="Open health monitor" onClick={()=>{setPanel("health");setSidebar(true);void checkHealth();}}><HeartPulse size={12}/>{health?health.score:"…"}</button><button onClick={()=>setBottom("problems")}><CircleX size={12}/>{problems.filter(p=>p.severity===8).length}<CircleAlert size={12}/>{problems.filter(p=>p.severity!==8).length}</button><span className="status-text">{busy?"Opening workspace…":status}</span>{root&&<button className={"live-pill"+(live?" on":"")} title={live?`Live Server is serving this folder at ${live.url} · click to stop`:"Start Live Server and open this page in your browser"} aria-label={live?"Stop Live Server":"Go Live"} onClick={()=>live?stopLive():openLive(state.current.active)}><Radio size={12}/>{live?`Port : ${live.port}`:"Go Live"}</button>}<span className="status-position" title={`Line ${position.lineNumber}, column ${position.column}`}>{position.lineNumber}:{position.column}</span>{file&&!activePage&&<span title="Line separator">{file.text.includes("\r\n")?"CRLF":"LF"}</span>}<span>UTF-8</span><span title="Indentation">{preferences.insertSpaces?`${preferences.tabSize} spaces`:"Tab"}</span><button onClick={()=>setPreferences(p=>({...p,wrap:!p.wrap}))} title="Toggle word wrap"><WrapText size={13}/></button><span>{file?languageFor(file.path):"Veyra"}</span><span className="status-ready"><i/>{countDirty?countDirty+" unsaved":"All saved"}</span></footer>

@@ -3,6 +3,17 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
+## Unreleased
+
+**Veyra Connect: live rooms for coders** (View → Veyra Connect, or the camera button on the right)
+- Start a room and share its code or invite link; anyone signed in to Veyra can join from the app, and invite links open Veyra straight into the room
+- Video and voice, with a camera and microphone check before you join, and a ring around whoever is speaking
+- Share your screen; anyone can take a screenshot of it or watch it full screen
+- Chat with Markdown and highlighted code. Right-click code and choose Send to Veyra Connect Chat. People who join late see what was already said
+- Live code: share the file you have open and everyone sees it change as you type, with named cursors. The host can let guests edit too
+- Raise your hand, and record the meeting (everyone is told) to your Videos/Veyra Connect folder
+- Host controls: lock the room, mute or remove someone, let guests edit, or end the room for everyone
+
 ## 0.13.0
 
 **Zen mode**
