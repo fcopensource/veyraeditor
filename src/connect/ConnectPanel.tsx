@@ -121,6 +121,8 @@ export function ConnectPanel({ visible, onClose, notify, onUnread, editorSource,
     setInfo(pass); setSettings(settingsOf(next.metadata) ?? pass.settings); setMessages([]); setHands(new Set()); setRecordingBy(new Map());
     remember(pass.code, pass.title);
     names.current.set(next.localParticipant.identity, nameOf(next.localParticipant));
+    // People already in the room: their messages should carry their names too, not their room identities.
+    next.remoteParticipants.forEach(p => names.current.set(p.identity, nameOf(p)));
     const color = colorFor(next.localParticipant.identity);
     const code = new CodeSync(next, { name: nameOf(next.localParticipant), color }, () => settingsOf(next.metadata)?.allowEdit === true);
     code.subscribe(() => { setShare(code.share ? { ...code.share } : null); });
@@ -180,7 +182,7 @@ export function ConnectPanel({ visible, onClose, notify, onUnread, editorSource,
     });
     r.registerTextStreamHandler(CHAT, async (reader, from) => {
       const text = await reader.readAll();
-      try { const m = JSON.parse(text); if (typeof m.text === "string" && typeof m.id === "string") addMessage({ id: m.id.slice(0, 64), from: from.identity, name: names.current.get(from.identity) || from.identity, text: m.text.slice(0, 20_000), at: Date.now() }); } catch { /* not a message */ }
+      try { const m = JSON.parse(text); if (typeof m.text === "string" && typeof m.id === "string") addMessage({ id: m.id.slice(0, 64), from: from.identity, name: names.current.get(from.identity) || (r.remoteParticipants.get(from.identity)?.name) || from.identity, text: m.text.slice(0, 20_000), at: Date.now() }); } catch { /* not a message */ }
     });
     r.registerTextStreamHandler(HISTORY, async reader => {
       try {

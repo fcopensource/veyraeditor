@@ -120,6 +120,9 @@ test("Veyra Connect: rooms, video, chat, live code, host controls, screen share 
   await host.getByRole("button", { name: "Send message" }).click();
   await expect(guest.locator(".cx-message pre code")).toContainText("const answer");
   await expect(guest.locator(".cx-message pre code span").first()).toBeVisible();
+  // The host was in the room before the guest joined: their messages still carry their name, not a room identity.
+  await expect(guest.locator(".cx-meta b", { hasText: "Asha Host" })).toBeVisible();
+  await expect(guest.locator(".cx-meta b", { hasText: /^u\d+-/ })).toHaveCount(0);
 
   // Live code: the host shares the open file; the guest follows it, read-only.
   await host.getByRole("tab", { name: /Live code/ }).click();
