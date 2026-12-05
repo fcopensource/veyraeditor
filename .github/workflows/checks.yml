@@ -101,8 +101,14 @@ jobs:
           workspaces: "./src-tauri -> target"
       # The Tauri build script expects the web assets folder to exist.
       - run: mkdir -p dist
+      # A failure is also posted as an annotation, so its cause shows on the run's summary page.
       - name: cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee "$RUNNER_TEMP/cargo-test.log" && exit 0
+          summary=$(grep -E -A4 "panicked at|^test .* FAILED|^error(\[|:)" "$RUNNER_TEMP/cargo-test.log" | head -40 | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+          echo "::error title=cargo test failed::$summary"
+          exit 1
       - name: cargo clippy (errors fail; warnings are reported)
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 
