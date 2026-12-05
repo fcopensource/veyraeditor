@@ -64,6 +64,15 @@ jobs:
         run: npx vite build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      # The Veyra Connect test runs the website's room logic (website/lib/connect.ts) against a real LiveKit server.
+      - name: Website packages for the Veyra Connect test
+        run: npm ci --prefix website --ignore-scripts
+      - name: LiveKit server for the Veyra Connect test
+        run: |
+          curl -fsSL https://github.com/livekit/livekit/releases/download/v1.13.11/livekit_1.13.11_linux_amd64.tar.gz | tar -xz -C "$RUNNER_TEMP" livekit-server
+          nohup "$RUNNER_TEMP/livekit-server" --dev --bind 127.0.0.1 > "$RUNNER_TEMP/livekit.log" 2>&1 &
+          for i in $(seq 30); do curl -fs http://127.0.0.1:7880 >/dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/livekit.log"; exit 1
       - name: Playwright tests
         run: npx playwright test --reporter=line
       - uses: actions/upload-artifact@v4
@@ -92,8 +101,14 @@ jobs:
           workspaces: "./src-tauri -> target"
       # The Tauri build script expects the web assets folder to exist.
       - run: mkdir -p dist
+      # A failure is also posted as an annotation, so its cause shows on the run's summary page.
       - name: cargo test
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+        run: |
+          set -o pipefail
+          cargo test --manifest-path src-tauri/Cargo.toml 2>&1 | tee "$RUNNER_TEMP/cargo-test.log" && exit 0
+          summary=$(grep -E -A4 "panicked at|^test .* FAILED|^error(\[|:)" "$RUNNER_TEMP/cargo-test.log" | head -40 | tr -d '\r' | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"}1')
+          echo "::error title=cargo test failed::$summary"
+          exit 1
       - name: cargo clippy (errors fail; warnings are reported)
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
 
