@@ -27,6 +27,8 @@ const settings: Setting[] = [
   { section: "Editor", key: "gitGutter", label: "Git change markers", detail: "Show added, modified and deleted lines in the gutter" },
   { section: "Files", key: "autoSave", label: "Auto save", options: ["off", "afterDelay", "onFocusChange"] },
   { section: "Files", key: "formatOnSave", label: "Format on save", detail: "Uses Prettier or the language server when installed (Extensions → Web development)" },
+  { section: "Files", key: "trimTrailingWhitespace", label: "Trim trailing whitespace on save", detail: "Removes spaces and tabs at the ends of lines (not in Markdown, where two spaces make a line break)" },
+  { section: "Files", key: "insertFinalNewline", label: "Insert final newline on save", detail: "Ends every saved file with a newline" },
   { section: "Files", key: "autoSaveDelay", label: "Auto save delay (ms)", detail: "Used when auto save is afterDelay", min: 200, max: 60000, step: 100 },
   { section: "Terminal", key: "terminalFontSize", label: "Terminal font size", min: 8, max: 28 },
 ];

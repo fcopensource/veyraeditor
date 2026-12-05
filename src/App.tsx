@@ -52,7 +52,9 @@ import type {EditorContext} from './claude/protocol';
 import {Sparkles} from "lucide-react";
 import {ListTodo} from "lucide-react";
 import {SettingsPanel} from './SettingsPanel';
-import {readPreferences,rulerColumns} from './preferences';
+import {defaultPreferences,readPreferences,rulerColumns} from './preferences';
+import {MarkdownPreview} from './MarkdownPreview';
+import {cleanupModel,cleanupText} from './saveCleanup';
 import {isWindows,keys,quoteForShell,revealLabel} from './platform';
 import {backgroundModels,registerLanguageCompletions,resetProjectModels,syncProjectModels} from './completions';
 import {ensureServers,initLanguageTools,stopAll as stopLanguageServers} from './lsp/tools';
@@ -164,6 +166,10 @@ export default function App() {
   const [activeTerminal, setActiveTerminal] = useState<number|null>(null);
   const terminalSequence = useRef(1);
   const [split, setSplit] = useState(false);
+  // Zen mode hides everything but the editor and remembers what was open, to put it back afterwards.
+  const [zen,setZen]=useState(false);const zenState=useRef<{sidebar:boolean;bottom:typeof bottom}|null>(null);
+  const [mdPreview,setMdPreview]=useState(false);
+  const closedTabs=useRef<string[]>([]);const lastBottom=useRef<typeof bottom>(null);const lastExtra=useRef({id:"",at:0});const lastEscape=useRef(0);
   const [preferences, setPreferences] = useState(readPreferences);
   const prefsRef = useRef(preferences); prefsRef.current = preferences;
   useEffect(()=>{monaco.editor.setTheme(effectiveTheme||(preferences.light?'vs':'veyra'));},[effectiveTheme,preferences.light,extensions]);
@@ -253,6 +259,15 @@ export default function App() {
       if(prefsRef.current.formatOnSave&&path===state.current.active&&editor.current){
         try{await editor.current.getAction("editor.action.formatDocument")?.run();}catch{/* no formatter for this language */}
         content=editor.current.getModel()?.getValue()??content;
+      }
+      const cleanup={trimTrailingWhitespace:prefsRef.current.trimTrailingWhitespace,insertFinalNewline:prefsRef.current.insertFinalNewline};
+      if(cleanup.trimTrailingWhitespace||cleanup.insertFinalNewline){
+        const model=path===state.current.active?editor.current?.getModel():null;
+        if(model&&model.getValue()===content){
+          const edits=cleanupModel(model,path,cleanup);
+          if(edits.length){editor.current!.pushUndoStop();editor.current!.executeEdits("veyra.saveCleanup",edits);editor.current!.pushUndoStop();content=model.getValue();}
+        }
+        else content=cleanupText(content,path,cleanup);
       }
       await invoke("save_file",{path,content,original:tab.original});
       setTabs(all=>all.map(t=>t.path===path?{...t,text:content,original:content,external:false}:t));
@@ -355,6 +370,7 @@ export default function App() {
   async function closeTab(path: string) {
     const tab = state.current.tabs.find(t=>t.path===path);
     if (!tab || !await allowDiscard("Close " + baseName(path) + "?",[tab])) return;
+    closedTabs.current=[path,...closedTabs.current.filter(item=>item!==path)].slice(0,20);
     setTabs(all=>{ const remaining=all.filter(t=>t.path!==path); if(state.current.active===path) setActive(remaining.at(-1)?.path || ""); return remaining; });
     setTimeout(()=>{
       const model=monaco.editor.getModel(monaco.Uri.file(state.current.root+"/"+path));if(!model)return;
@@ -541,6 +557,45 @@ export default function App() {
   /** Opens Claude with the selection attached: send=false puts the text in the box to finish, send=true sends it. */
   function askClaude(text:string,send:boolean,withProblems=false){const context=editorContext(withProblems);openClaude();setClaudeRequest({text,context,send,nonce:Date.now()});}
   const FIX_PROMPT="Fix the problems the editor reports here. Explain the cause in a sentence, then make the fix.";
+  function toggleZen(){
+    const saved=zenState.current;
+    if(saved){zenState.current=null;setZen(false);setSidebar(saved.sidebar);setBottom(saved.bottom);setStatus("Left Zen mode");}
+    else{zenState.current={sidebar,bottom};setZen(true);setSidebar(false);setBottom(null);setStatus("Zen mode · press Esc twice to leave");}
+  }
+  /** Editor zoom: a bigger or smaller font, with the line height scaled to match. step 0 resets both. */
+  function zoom(step:number){
+    const p=prefsRef.current;
+    const fontSize=step===0?defaultPreferences.fontSize:Math.min(32,Math.max(8,p.fontSize+step));
+    const lineHeight=step===0?defaultPreferences.lineHeight:Math.round(p.lineHeight*fontSize/p.fontSize);
+    setPreferences(value=>({...value,fontSize,lineHeight}));setStatus(`Editor font size ${fontSize}`);
+  }
+  function reopenClosed(){
+    const open=new Set(state.current.tabs.map(tab=>tab.path));
+    closedTabs.current=closedTabs.current.filter(path=>!open.has(path));
+    const path=closedTabs.current.shift();
+    if(path)void openFile(path);else setStatus("No recently closed editors");
+  }
+  function togglePanel(){
+    if(bottom){lastBottom.current=bottom;setBottom(null);return;}
+    const last=lastBottom.current;
+    if(last&&last!=="terminal")setBottom(last);else if(root)showTerminal();else setBottom("problems");
+  }
+  function toggleMarkdownPreview(){
+    if(!/\.(md|markdown|mdx)$/i.test(state.current.active)){setStatus("Open a Markdown file to preview it");return;}
+    setMdPreview(value=>!value);
+  }
+  function clearTerminal(){
+    if(activeTerminal===null){setStatus("No terminal to clear");return;}
+    window.dispatchEvent(new CustomEvent("veyra-terminal",{detail:{sessionId:activeTerminal,action:"clear"}}));
+  }
+  /** Menu items and shortcuts added in 0.13. On a Mac a menu shortcut can arrive as a key press and then a menu event: run it once. */
+  function runExtra(id:string,source:"key"|"menu"){
+    const extra:Record<string,()=>void>={"view.zen":toggleZen,"view.zoomIn":()=>zoom(1),"view.zoomOut":()=>zoom(-1),"view.zoomReset":()=>zoom(0),"file.reopenClosed":reopenClosed,"view.panel":togglePanel,"view.markdownPreview":toggleMarkdownPreview,"terminal.clear":clearTerminal};
+    const action=extra[id];if(!action)return false;
+    const now=Date.now();
+    if(source==="key")lastExtra.current={id,at:now};else if(lastExtra.current.id===id&&now-lastExtra.current.at<150)return true;
+    action();return true;
+  }
   function showTerminal() {if(!root){setStatus("Open a workspace to start a terminal");return;}if(!terminals.length)newTerminal();else{setActiveTerminal(current=>current??terminals[0].id);setBottom("terminal");}}
   function closeTerminal(id:number){void invoke("terminal_stop",{sessionId:id});setTerminals(all=>{const index=all.findIndex(item=>item.id===id);const next=all.filter(item=>item.id!==id);if(activeTerminal===id)setActiveTerminal(next[Math.min(index,next.length-1)]?.id??null);if(!next.length)setBottom(null);return next;});}
   function renameTerminal(id:number){const current=terminals.find(item=>item.id===id);if(!current)return;const name=window.prompt("Terminal name",current.name)?.trim();if(name)setTerminals(all=>all.map(item=>item.id===id?{...item,name}:item));}
@@ -573,7 +628,7 @@ export default function App() {
     {name:"Format document",shortcut:"⇧⌥F",run:()=>editor.current?.getAction("editor.action.formatDocument")?.run()},
     {name:"Reload file from disk",shortcut:"",run:reload},{name:"Rename file",shortcut:"",run:rename},
     {name:"Move file to Trash",shortcut:"",run:trash},{name:"Open terminal",shortcut:"⌃`",run:showTerminal},
-    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Claude Code: Open",shortcut:"⌥⌘C",run:openClaude},{name:"Claude Code: Ask about the selection",shortcut:"⌥⌘K",run:()=>askClaude("",false)},{name:"Claude Code: Fix problems in this file",shortcut:"",run:()=>askClaude(FIX_PROMPT,true,true)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
+    {name:"Toggle split editor",shortcut:"",run:()=>setSplit(!split)},{name:"Toggle Zen mode",shortcut:"⌘K Z",run:toggleZen},{name:"Zoom in",shortcut:"⌘=",run:()=>zoom(1)},{name:"Zoom out",shortcut:"⌘-",run:()=>zoom(-1)},{name:"Reset zoom",shortcut:"⌘0",run:()=>zoom(0)},{name:"Reopen closed editor",shortcut:"⇧⌘T",run:reopenClosed},{name:"Toggle panel",shortcut:"⌘J",run:togglePanel},{name:"Markdown: Open preview to the side",shortcut:"⇧⌘V",run:toggleMarkdownPreview},{name:"Terminal: Clear",shortcut:"",run:clearTerminal},{name:"Claude Code: Open",shortcut:"⌥⌘C",run:openClaude},{name:"Claude Code: Ask about the selection",shortcut:"⌥⌘K",run:()=>askClaude("",false)},{name:"Claude Code: Fix problems in this file",shortcut:"",run:()=>askClaude(FIX_PROMPT,true,true)},{name:"Toggle sidebar",shortcut:"⌘B",run:()=>setSidebar(v=>!v)},{name:"New terminal",shortcut:"⌃⇧`",run:newTerminal},{name:"Search in files",shortcut:"⇧⌘F",run:openSearch},{name:"Toggle word wrap",shortcut:"⌥Z",run:()=>setPreferences(p=>({...p,wrap:!p.wrap}))},{name:"Toggle minimap",shortcut:"",run:()=>setPreferences(p=>({...p,minimap:!p.minimap}))},{name:"Toggle light / dark theme",shortcut:"",run:()=>setPreferences(p=>({...p,light:!p.light}))},{name:"Go to line",shortcut:"⌃G",run:()=>setPalette(":")},{name:"Go to symbol in editor",shortcut:"⇧⌘O",run:()=>setPalette("@")},{name:"Show source control",shortcut:"⌃⇧G",run:()=>{setPanel("git");setSidebar(true);void refreshGit();}},{name:"Show health monitor",shortcut:"",run:()=>{setPanel("health");setSidebar(true);void checkHealth();}},{name:"Close folder",shortcut:"",run:closeFolder},{name:"Settings",shortcut:"⌘,",run:()=>{setPanel("settings");setSidebar(true);}},{name:"Check for updates",shortcut:"",run:()=>setUpdateCheck(n=>n+1)},{name:"Start debugging",shortcut:"F5",run:()=>void debugKey(new KeyboardEvent("keydown",{key:"F5"}))},{name:"Toggle breakpoint",shortcut:"F9",run:()=>toggleBreakpointAtCursor(editor.current,state.current.active)},{name:"Stop debugging",shortcut:"⇧F5",run:()=>void stopDebugging()},{name:"Show Run and Debug",shortcut:"",run:()=>{setPanel("debug");setSidebar(true);}},{name:"Live Server: Open with Live Server",shortcut:"Alt+L Alt+O",run:()=>openLive(state.current.active)},{name:"Live Server: Stop Live Server",shortcut:"Alt+L Alt+C",run:stopLive},
   ];
   const paletteCommands:PaletteCommand[]=commands.map(command=>({...command,id:command.name}));
 
@@ -676,13 +731,14 @@ export default function App() {
       if(panels[id]){setPanel(panels[id]);setSidebar(true);if(id==='view.git')void refreshGit();return;}
       const actions:Record<string,string>={"edit.undo":"undo","edit.redo":"redo","edit.cut":"editor.action.clipboardCutAction","edit.copy":"editor.action.clipboardCopyAction","edit.paste":"editor.action.clipboardPasteAction","edit.selectAll":"editor.action.selectAll","edit.find":"actions.find","edit.replace":"editor.action.startFindReplaceAction","edit.toggleLineComment":"editor.action.commentLine","edit.toggleBlockComment":"editor.action.blockComment","selection.expand":"editor.action.smartSelect.expand","selection.shrink":"editor.action.smartSelect.shrink","selection.copyUp":"editor.action.copyLinesUpAction","selection.copyDown":"editor.action.copyLinesDownAction","selection.moveUp":"editor.action.moveLinesUpAction","selection.moveDown":"editor.action.moveLinesDownAction","selection.cursorAbove":"editor.action.insertCursorAbove","selection.cursorBelow":"editor.action.insertCursorBelow","selection.nextMatch":"editor.action.addSelectionToNextFindMatch","selection.allMatches":"editor.action.selectHighlights","go.symbol":"editor.action.quickOutline","go.definition":"editor.action.revealDefinition","go.references":"editor.action.goToReferences","go.line":"editor.action.gotoLine","go.nextProblem":"editor.action.marker.next","go.previousProblem":"editor.action.marker.prev"};
       if(actions[id]){editorAction(actions[id]);return;}
-      if(id==='file.new')void create();else if(id==='file.open')void chooseFolder();else if(id==='file.save')void saveTab();else if(id==='file.saveAll')void saveAll();else if(id==='file.closeEditor')void closeTab(state.current.active);else if(id==='file.closeFolder')void closeFolder();else if(id==='edit.findFiles')openSearch();else if(id==='view.palette'||id==='help.commands')openPalette('commands');else if(id==='go.file')openPalette('files');else if(id==='view.problems')setBottom('problems');else if(id==='view.todo')setBottom('todo');else if(id==='view.gitGraph'){setPanel('git');setSidebar(true);void refreshGit();}else if(id==='view.terminal')showTerminal();else if(id==='terminal.new')newTerminal();else if(id==='view.wordWrap')setPreferences(value=>({...value,wrap:!value.wrap}));else if(id==='view.split')setSplit(value=>!value);else if(id==='run.active'||id==='terminal.runActive')runActiveFile();else if(id==='run.debug')setStatus('Debugger adapters are the next runtime milestone');else if(id==='run.breakpoint')editorAction('editor.debug.action.toggleBreakpoint');else if(id==='help.shortcuts')setStatus('Keyboard shortcuts are shown in the native menus');else if(id==='help.updates')setUpdateCheck(n=>n+1);else if(id==='help.about')setStatus('Veyra Studio · local-first AI code editor');
+      if(runExtra(id,"menu"))return;if(id==='file.new')void create();else if(id==='file.open')void chooseFolder();else if(id==='file.save')void saveTab();else if(id==='file.saveAll')void saveAll();else if(id==='file.closeEditor')void closeTab(state.current.active);else if(id==='file.closeFolder')void closeFolder();else if(id==='edit.findFiles')openSearch();else if(id==='view.palette'||id==='help.commands')openPalette('commands');else if(id==='go.file')openPalette('files');else if(id==='view.problems')setBottom('problems');else if(id==='view.todo')setBottom('todo');else if(id==='view.gitGraph'){setPanel('git');setSidebar(true);void refreshGit();}else if(id==='view.terminal')showTerminal();else if(id==='terminal.new')newTerminal();else if(id==='view.wordWrap')setPreferences(value=>({...value,wrap:!value.wrap}));else if(id==='view.split')setSplit(value=>!value);else if(id==='run.active'||id==='terminal.runActive')runActiveFile();else if(id==='run.debug')void debugKey(new KeyboardEvent("keydown",{key:"F5"}));else if(id==='run.breakpoint')editorAction('editor.debug.action.toggleBreakpoint');else if(id==='help.shortcuts')setStatus('Keyboard shortcuts are shown in the native menus');else if(id==='help.updates')setUpdateCheck(n=>n+1);else if(id==='help.about')setStatus('Veyra Studio · local-first AI code editor');
     };const unlisten=listen<string>("menu-command",event=>handle(event.payload));const local=(event:Event)=>handle((event as CustomEvent<string>).detail);window.addEventListener("veyra-menu",local);return()=>{window.removeEventListener("veyra-menu",local);void unlisten.then(dispose=>dispose());};
   });
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
       if(creation)return;
       if(/^F(5|9|10|11)$/.test(e.key)&&!e.altKey){e.preventDefault();e.stopPropagation();void debugKey(e);return;}
+      if(e.key==="Escape"&&zen){const now=Date.now();if(now-lastEscape.current<600){lastEscape.current=0;toggleZen();}else lastEscape.current=now;}
       if(e.key==="Escape"){setPalette(null);setDiff(null);setSupportOpen(false);setExplorerMenu(null);return;}
       // File shortcuts (Delete, Ctrl/Cmd+A/C/X/V/D) apply only in the file tree, never while typing in a text field:
       // otherwise Backspace in the Extensions search or a commit message moved the selected file to the Trash (#2).
@@ -692,6 +748,12 @@ export default function App() {
       if(explorerFocused&&(e.key==="Backspace"||e.key==="Delete")){e.preventDefault();void trashEntries(selectedEntries.length?selectedEntries:[selectedEntry]);return;}
       if(!(e.metaKey||e.ctrlKey))return;
       const k=e.key.toLowerCase();
+      // Zoom (Ctrl/Cmd + = - 0), Reopen Closed Editor (Ctrl/Cmd+Shift+T), Toggle Panel (Ctrl/Cmd+J), Markdown Preview (Ctrl/Cmd+Shift+V).
+      // The editor's own text box counts as typing for file shortcuts, but not for these.
+      const inTerminal=!!target?.closest?.('.terminal-panel');const inText=typing&&!target?.closest?.('.monaco-editor');
+      const extra=e.altKey?"":(e.code==="Equal"||e.code==="NumpadAdd")?"view.zoomIn":(e.code==="Minus"||e.code==="NumpadSubtract")?"view.zoomOut":(e.code==="Digit0"||e.code==="Numpad0")&&!e.shiftKey?"view.zoomReset":
+        k==="t"&&e.shiftKey?"file.reopenClosed":k==="j"&&!e.shiftKey&&!inText?"view.panel":k==="v"&&e.shiftKey&&!inText&&!inTerminal?"view.markdownPreview":"";
+      if(extra){e.preventDefault();e.stopPropagation();runExtra(extra,"key");return;}
       if(explorerFocused&&k==='a'){e.preventDefault();setSelectedPaths(new Set(visibleEntries().map(entry=>entry.path)));setStatus(`Selected ${visibleEntries().length} items`);return;}
       if(explorerFocused&&['c','x','v','d'].includes(k)){
         e.preventDefault();e.stopPropagation();
@@ -761,6 +823,8 @@ export default function App() {
     // Claude Code: ask about the selection, or fix what the editor reports.
     instance.onDidChangeCursorSelection(()=>{clearTimeout(claudeTimer.current);claudeTimer.current=window.setTimeout(()=>setClaudeContext(editorContext()),200);});
     instance.addAction({id:'veyra.claude.ask',label:'Ask Claude About This',contextMenuGroupId:'navigation',contextMenuOrder:0.5,keybindings:[monaco.KeyMod.CtrlCmd|monaco.KeyMod.Alt|monaco.KeyCode.KeyK],run:()=>askClaude("",false)});
+    // Zen mode: Ctrl/Cmd+K Z, as in VS Code.
+    instance.addAction({id:'veyra.zen',label:'Toggle Zen Mode',keybindings:[monaco.KeyMod.chord(monaco.KeyMod.CtrlCmd|monaco.KeyCode.KeyK,monaco.KeyCode.KeyZ)],run:()=>{window.dispatchEvent(new CustomEvent("veyra-menu",{detail:"view.zen"}));}});
     instance.addAction({id:'veyra.claude.fix',label:'Fix with Claude',contextMenuGroupId:'navigation',contextMenuOrder:0.6,run:()=>askClaude(FIX_PROMPT,true,true)});
     instance.focus();
   };
@@ -788,7 +852,7 @@ export default function App() {
   }
   const modelUri = file?monaco.Uri.file(root+"/"+file.path).toString():"";
   const editorOptions=useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(()=>({fontSize:preferences.fontSize,fontFamily:preferences.fontFamily,fontLigatures:preferences.ligatures,lineHeight:preferences.lineHeight,automaticLayout:true,minimap:{enabled:preferences.minimap},wordWrap:preferences.wrap?"on":"off",padding:{top:18},smoothScrolling:true,scrollBeyondLastLine:false,bracketPairColorization:{enabled:true},guides:{bracketPairs:preferences.bracketGuides,indentation:true},tabSize:preferences.tabSize,insertSpaces:preferences.insertSpaces,lineNumbers:preferences.lineNumbers,renderWhitespace:preferences.renderWhitespace,cursorStyle:preferences.cursorStyle,cursorBlinking:preferences.cursorBlinking,cursorSmoothCaretAnimation:preferences.smoothCaret?"on":"off",rulers:rulerColumns(preferences.rulers),renderLineHighlight:"all",glyphMargin:true,stickyScroll:{enabled:preferences.stickyScroll},quickSuggestions:{other:true,comments:false,strings:true},suggestOnTriggerCharacters:true,wordBasedSuggestions:"allDocuments",tabCompletion:"on",snippetSuggestions:"inline",suggest:{preview:true,showWords:true,showSnippets:true,showKeywords:true},inlineSuggest:{enabled:false},parameterHints:{enabled:true}}),[preferences]);
-  return <main style={workspaceTheme} className={"app "+((selectedTheme?themeLight:preferences.light)?"light":"")+(selectedTheme?' extension-themed':'')}>
+  return <main style={workspaceTheme} className={"app "+((selectedTheme?themeLight:preferences.light)?"light":"")+(selectedTheme?' extension-themed':'')+(zen?' zen':'')}>
     <header className={"toolbar"+(customTitleBar?" titlebar":"")} data-tauri-drag-region style={{"--project":root?PROJECT_COLORS[[...projectName].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%PROJECT_COLORS.length]:"#5a5d63"} as CSSProperties}>
       {customTitleBar&&<MainMenu/>}<div className="identity" data-tauri-drag-region><span className="brand-gem"><img src="/veyra.png" alt="Veyra"/></span>
         <button className="project-widget" title={root?"Open another folder":"Open a folder"} onClick={chooseFolder}><span className="project-badge">{(root?projectName:"Veyra").replace(/[^a-z0-9]/gi,"").slice(0,2).toUpperCase()||"VS"}</span><span className="workspace-name">{root?projectName:"Workspace"}</span><ChevronDown size={13}/></button>
@@ -832,7 +896,7 @@ export default function App() {
         {file?.external&&!activePage&&<div className="warning"><CircleAlert size={15}/>This file changed on disk. Your unsaved edits are preserved.<button onClick={reload}>Review / reload</button></div>}
         <div className="editing-area">
           {activePage&&(()=>{const page=pages.find(item=>targetId(item)===activePage);return page&&<div className="page-overlay"><ExtensionPage key={activePage} target={page} items={extensions} onChange={changeExtensions} theme={effectiveTheme} onTheme={changeExtensionTheme} onOpen={openExtension}/></div>;})()}
-          {diff!==null?<div className="diff-view"><div><GitBranch size={16}/><b>{diff.path}</b><small>HEAD ↔ Working tree</small><button title={diffInline?"Show side by side":"Show inline"} aria-label="Toggle inline diff" onClick={()=>setDiffInline(v=>!v)}>{diffInline?<Columns2 size={15}/>:<Rows2 size={15}/>}</button><button title="Open file" aria-label="Open file" onClick={()=>{const path=diff.path;setDiff(null);void openFile(path);}}><ExternalLink size={14}/></button><button title="Close diff" aria-label="Close diff" onClick={()=>setDiff(null)}><X size={16}/></button></div>{diff.original===diff.modified?<pre>No changes against HEAD.</pre>:<div className="diff-editor"><DiffEditor original={diff.original} modified={diff.modified} language={languageFor(diff.path)} theme={effectiveTheme||(preferences.light?"vs":"veyra")} options={{readOnly:true,renderSideBySide:!diffInline,automaticLayout:true,minimap:{enabled:false},scrollBeyondLastLine:false,renderOverviewRuler:true}}/></div>}</div>:file?<div className="editor-splits">{[0,...(split?[1]:[])].map(index=><div className="monaco-pane" key={index}><Editor path={modelUri} keepCurrentModel language={languageFor(file.path)} value={file.text} theme={effectiveTheme||(preferences.light?"vs":"veyra")} onMount={mounted} onValidate={()=>setProblems(openMarkers())} onChange={text=>setTabs(all=>all.map(t=>t.path===file.path?{...t,text:text??""}:t))} options={editorOptions}/></div>)}</div>:<div className="welcome">
+          {diff!==null?<div className="diff-view"><div><GitBranch size={16}/><b>{diff.path}</b><small>HEAD ↔ Working tree</small><button title={diffInline?"Show side by side":"Show inline"} aria-label="Toggle inline diff" onClick={()=>setDiffInline(v=>!v)}>{diffInline?<Columns2 size={15}/>:<Rows2 size={15}/>}</button><button title="Open file" aria-label="Open file" onClick={()=>{const path=diff.path;setDiff(null);void openFile(path);}}><ExternalLink size={14}/></button><button title="Close diff" aria-label="Close diff" onClick={()=>setDiff(null)}><X size={16}/></button></div>{diff.original===diff.modified?<pre>No changes against HEAD.</pre>:<div className="diff-editor"><DiffEditor original={diff.original} modified={diff.modified} language={languageFor(diff.path)} theme={effectiveTheme||(preferences.light?"vs":"veyra")} options={{readOnly:true,renderSideBySide:!diffInline,automaticLayout:true,minimap:{enabled:false},scrollBeyondLastLine:false,renderOverviewRuler:true}}/></div>}</div>:file?<div className="editor-splits">{[0,...(split?[1]:[])].map(index=><div className="monaco-pane" key={index}><Editor path={modelUri} keepCurrentModel language={languageFor(file.path)} value={file.text} theme={effectiveTheme||(preferences.light?"vs":"veyra")} onMount={mounted} onValidate={()=>setProblems(openMarkers())} onChange={text=>setTabs(all=>all.map(t=>t.path===file.path?{...t,text:text??""}:t))} options={editorOptions}/></div>)}{mdPreview&&/\.(md|markdown|mdx)$/i.test(file.path)&&<MarkdownPreview path={file.path} text={file.text} onClose={()=>setMdPreview(false)} onOpenLink={path=>void openFile(path)}/>}</div>:<div className="welcome">
             <aside className="welcome-nav" aria-label="Welcome"><div className="welcome-brand"><span><b>Veyra Studio</b><small>The lightweight VS Code alternative</small></span></div><button className="selected" onClick={chooseFolder}><Folder size={15}/>Projects</button><button onClick={()=>{setPanel("settings");setSidebar(true);}}><Settings2 size={15}/>Customize</button><button onClick={()=>{setPanel("extensions");setSidebar(true);}}><Puzzle size={15}/>Plugins</button><button onClick={()=>openPalette("commands")}><Keyboard size={15}/>Commands</button><div className="welcome-nav-spacer"/><button className="welcome-support" onClick={()=>setSupportOpen(true)}><Heart size={15}/>Support Veyra</button></aside>
             <div className="welcome-main"><div className="welcome-hero"><span className="welcome-greeting"><i aria-hidden="true"/>{greeting()}</span><h1>Welcome to <em>Veyra Studio</em><i className="welcome-caret" aria-hidden="true"/></h1><p>Start from a blank file, open a project from your computer, or find any command.</p></div>
               <div className="welcome-actions"><button onClick={()=>create()}><span><FilePlus2 size={22}/></span><b>New file</b><small>Start from a blank page</small><kbd>{keys("⌘N")}</kbd></button><button onClick={chooseFolder}><span><FolderOpen size={22}/></span><b>Open a project</b><small>Any folder on your computer</small><kbd>{keys("⌘O")}</kbd></button><button onClick={()=>openPalette("commands")}><span><Command size={22}/></span><b>Find a command</b><small>Every action, one search</small><kbd>{keys("⇧⌘P")}</kbd></button></div>
@@ -857,6 +921,7 @@ export default function App() {
       </div>}
       <nav className="stripe-right" aria-label="Right tool windows"><button title={"Claude Code · "+keys("⌥⌘C")} aria-label="Claude Code" className={"claude-stripe"+(claudeOpen?" selected":"")} onClick={toggleClaude}><Sparkles size={16}/></button><button title="Health monitor" aria-label="Health monitor" className={panel==='health'&&sidebar?'selected':''} onClick={()=>{setPanel('health');setSidebar(true);void checkHealth();}}><HeartPulse size={16}/></button></nav>
     </div>
+    {zen&&<button className="zen-exit" title="Leave Zen mode (Esc Esc)" onClick={toggleZen}><X size={13}/>Exit Zen mode</button>}
     <footer className={"statusbar"+(debug.status==="starting"||debug.status==="running"||debug.status==="paused"?" debugging":"")}><span className="status-crumbs" aria-label="Location">{root?<><Folder size={12}/><span>{projectName}</span>{file&&!activePage&&file.path.split("/").map((part,i)=><span className="crumb" key={i}><ChevronRight size={11}/>{part}</span>)}</>:<span>Veyra Studio</span>}</span>{(branchInfo.ahead>0||branchInfo.behind>0)&&<button title={`${branchInfo.behind} to pull, ${branchInfo.ahead} to push`} onClick={()=>{setPanel("git");setSidebar(true);}}>{branchInfo.behind>0&&<><ArrowDown size={11}/>{branchInfo.behind}</>}{branchInfo.ahead>0&&<><ArrowUp size={11}/>{branchInfo.ahead}</>}</button>}<button className={"health-pill "+(health?.grade||"")} title={health?`Veyra health ${health.score}/100 · click for details`:"Checking Veyra health…"} aria-label="Open health monitor" onClick={()=>{setPanel("health");setSidebar(true);void checkHealth();}}><HeartPulse size={12}/>{health?health.score:"…"}</button><button onClick={()=>setBottom("problems")}><CircleX size={12}/>{problems.filter(p=>p.severity===8).length}<CircleAlert size={12}/>{problems.filter(p=>p.severity!==8).length}</button><span className="status-text">{busy?"Opening workspace…":status}</span>{root&&<button className={"live-pill"+(live?" on":"")} title={live?`Live Server is serving this folder at ${live.url} · click to stop`:"Start Live Server and open this page in your browser"} aria-label={live?"Stop Live Server":"Go Live"} onClick={()=>live?stopLive():openLive(state.current.active)}><Radio size={12}/>{live?`Port : ${live.port}`:"Go Live"}</button>}<span className="status-position" title={`Line ${position.lineNumber}, column ${position.column}`}>{position.lineNumber}:{position.column}</span>{file&&!activePage&&<span title="Line separator">{file.text.includes("\r\n")?"CRLF":"LF"}</span>}<span>UTF-8</span><span title="Indentation">{preferences.insertSpaces?`${preferences.tabSize} spaces`:"Tab"}</span><button onClick={()=>setPreferences(p=>({...p,wrap:!p.wrap}))} title="Toggle word wrap"><WrapText size={13}/></button><span>{file?languageFor(file.path):"Veyra"}</span><span className="status-ready"><i/>{countDirty?countDirty+" unsaved":"All saved"}</span></footer>
     <UpdateChecker manualCheck={updateCheck} notify={setStatus}/>
     {error&&<div className="toast" role="alert"><CircleAlert size={18}/><span>{error}</span><button onClick={()=>setError("")}><X size={15}/></button></div>}

@@ -5,6 +5,7 @@ export type Preferences = {
   cursorStyle: "line" | "block" | "underline"; cursorBlinking: "blink" | "smooth" | "phase" | "expand" | "solid"; smoothCaret: boolean;
   bracketGuides: boolean; stickyScroll: boolean; rulers: string;
   autoSave: "off" | "afterDelay" | "onFocusChange"; autoSaveDelay: number; formatOnSave: boolean;
+  trimTrailingWhitespace: boolean; insertFinalNewline: boolean;
   terminalFontSize: number; gitGutter: boolean;
 };
 
@@ -14,6 +15,7 @@ export const defaultPreferences: Preferences = {
   lineNumbers: "on", renderWhitespace: "selection", cursorStyle: "line", cursorBlinking: "smooth", smoothCaret: true,
   bracketGuides: true, stickyScroll: true, rulers: "",
   autoSave: "off", autoSaveDelay: 1000, formatOnSave: false,
+  trimTrailingWhitespace: false, insertFinalNewline: false,
   terminalFontSize: 13, gitGutter: true,
 };
 
