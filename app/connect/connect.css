@@ -1,0 +1,67 @@
+/* Veyra Connect product page (/connect). The invite pages (/connect/<code>) use .connect-invite in pages.css. */
+.cx-page{overflow-x:clip}
+.cx-hero{position:relative;padding:18px 0 40px;text-align:center}
+.cx-hero-glow{position:absolute;z-index:-1;inset:-60px 8% auto;height:380px;border-radius:50%;background:radial-gradient(closest-side,#22d3ee30,#6366f11c,transparent);filter:blur(30px)}
+.cx-kicker{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #68f4d12b;border-radius:20px;background:#68f4d10a;color:var(--mint);font:500 10px var(--font-mono);letter-spacing:2px}
+.cx-kicker i{width:7px;height:7px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 0 #ff5d6c88;animation:cx-live 1.8s infinite}
+@keyframes cx-live{70%{box-shadow:0 0 0 8px #ff5d6c00}}
+.cx-hero h1{margin:22px 0 0;font-size:clamp(42px,7vw,86px);line-height:1;letter-spacing:-3px}
+.cx-hero h1 em{font-style:normal;color:transparent;background:linear-gradient(100deg,var(--mint),#22d3ee 45%,#9673ff);background-clip:text;-webkit-background-clip:text}
+.cx-intro{max-width:660px;margin:20px auto 0;color:var(--muted);font-size:17px;line-height:1.7}
+.cx-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:30px}
+.cx-facts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:34px 0 0;padding:0;list-style:none}
+.cx-facts li{display:flex;flex-direction:column;align-items:center;min-width:130px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:#0c1118;color:var(--muted);font-size:12px}
+.cx-facts b{color:var(--text);font-size:18px;letter-spacing:-.3px}
+
+.cx-shot{max-width:1060px;margin:10px auto 90px;border:1px solid #ffffff1a;border-radius:18px;background:#080b11;box-shadow:0 50px 120px #000c,0 0 80px #22d3ee14;overflow:hidden}
+.cx-shot-bar{display:flex;align-items:center;gap:6px;padding:11px 14px;border-bottom:1px solid #ffffff0d;background:#0d121a}
+.cx-shot-bar span{width:9px;height:9px;border-radius:50%;background:#ff6c68}.cx-shot-bar span:nth-child(2){background:#ffca56}.cx-shot-bar span:nth-child(3){background:#56cf75}
+.cx-shot-bar b{display:inline-flex;align-items:center;gap:6px;margin:auto;color:#8b98a5;font:500 11px var(--font-mono)}
+.cx-shot img{display:block;width:100%;height:auto}
+.cx-shot figcaption{padding:12px 16px;border-top:1px solid #ffffff0d;color:#6f7c89;font-size:12px;text-align:center}
+
+.cx-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0;padding:0;list-style:none}
+.cx-steps li{padding:24px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#111722,#0a0e15)}
+.cx-steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--mint),#22d3ee,#9673ff);color:#07100e;font-size:15px}
+.cx-steps h3{margin:18px 0 8px;font-size:17px}
+.cx-steps p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.7}
+.cx-page code{padding:2px 6px;border-radius:6px;background:#ffffff0d;font:12px var(--font-mono)}
+
+.cx-side-shot{width:100%;height:auto;border:1px solid #ffffff1a;border-radius:14px;box-shadow:0 30px 70px #0009}
+
+.cx-trust{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.cx-trust article{display:flex;gap:14px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#0f1620,#0a0e15)}
+.cx-trust article>svg{flex:none;width:38px;height:38px;padding:9px;border:1px solid #68f4d12b;border-radius:11px;background:#68f4d10d;color:var(--mint)}
+.cx-trust h3{margin:2px 0 6px;font-size:15.5px}
+.cx-trust p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+.cx-trust-note{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:20px 0 0;color:var(--muted);font-size:13px}
+.cx-trust-note a{color:var(--mint);font-weight:600}
+
+.cx-controls{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.cx-controls div{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 14px;border:1px solid var(--line);border-radius:16px;background:#0c1118;text-align:center}
+.cx-controls svg{width:22px;height:22px;margin-bottom:6px;color:#ffca56}
+.cx-controls b{font-size:14px}
+.cx-controls span{color:var(--muted);font-size:12.5px;line-height:1.5}
+
+.cx-table{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#0a0e15}
+.cx-table>div{display:grid;grid-template-columns:170px 1fr 1fr;border-top:1px solid #ffffff0b}
+.cx-table>div:first-child{border-top:0}
+.cx-table span{padding:14px 18px;color:#b8c4ce;font-size:13.5px;line-height:1.55}
+.cx-table [role=rowheader]{color:var(--muted);font:500 11px var(--font-mono);letter-spacing:1px;text-transform:uppercase}
+.cx-table [role=row]:not(.head) span:nth-child(2){color:var(--text)}
+.cx-table .head span{display:flex;align-items:center;gap:8px;color:var(--text);font-weight:700;background:#0f141d}
+.cx-table .head img{border-radius:5px}
+
+.cx-faq{display:grid;gap:10px}
+.cx-faq details{padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:#0c1118}
+.cx-faq summary{cursor:pointer;font-weight:700;font-size:15px}
+.cx-faq p{margin:12px 0 0;color:var(--muted);font-size:14px;line-height:1.7}
+.cx-more{display:flex;align-items:center;gap:6px;margin:18px 0 0;color:var(--muted);font-size:13px}
+.cx-more a{color:var(--mint);font-weight:600}
+
+@media(max-width:900px){
+  .cx-steps,.cx-trust{grid-template-columns:1fr}
+  .cx-controls{grid-template-columns:repeat(2,1fr)}
+  .cx-table>div{grid-template-columns:110px 1fr 1fr}
+  .cx-table span{padding:12px;font-size:12.5px}
+}

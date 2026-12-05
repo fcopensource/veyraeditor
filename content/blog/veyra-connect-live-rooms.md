@@ -59,4 +59,4 @@ Click the record button to save the session to a video file in your **Videos/Vey
 
 Stage one is rooms. Next come bigger events: streams and conferences that many people can watch, and hackathons you can join from inside Veyra. Tell us what you'd use it for on [GitHub](https://github.com/fcopensource/veyraeditor/issues).
 
-[Download Veyra Studio](/download), free for Windows, macOS and Linux.
+More about rooms, host controls and privacy on the [Veyra Connect page](/connect). [Download Veyra Studio](/download), free for Windows, macOS and Linux.
