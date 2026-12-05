@@ -237,7 +237,9 @@ export function ConnectPanel({ visible, onClose, notify, onUnread, editorSource,
     try {
       if (kind === "mic") await lp.setMicrophoneEnabled(!lp.isMicrophoneEnabled, micId ? { deviceId: micId } : undefined);
       if (kind === "cam") await lp.setCameraEnabled(!lp.isCameraEnabled, camId ? { deviceId: camId } : undefined);
-      if (kind === "screen") await lp.setScreenShareEnabled(!lp.isScreenShareEnabled, { audio: true, selfBrowserSurface: "include", surfaceSwitching: "include" });
+      // Video only. The computer's sound includes everyone else's voices from its speakers: sharing it sends them
+      // back into the room, and they echo round and round, louder each time.
+      if (kind === "screen") await lp.setScreenShareEnabled(!lp.isScreenShareEnabled, { audio: false, systemAudio: "exclude", selfBrowserSurface: "include", surfaceSwitching: "include" });
     } catch (e) {
       const text = errorText(e);
       if (!/permission denied by user|NotAllowedError|cancel/i.test(text) || kind !== "screen") setBanner(text);
@@ -314,13 +316,14 @@ export function ConnectPanel({ visible, onClose, notify, onUnread, editorSource,
   async function startRecording() {
     const r = room.current; if (!r || recording) return;
     let display: MediaStream;
-    try { display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); }
+    // The screen only: the call's voices are mixed in below, straight from the room. The computer's sound would add
+    // them a second time, a moment late.
+    try { display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false }); }
     catch (e) { if (!/NotAllowed|cancel|denied/i.test(errorText(e))) setBanner("Can't record the screen: " + errorText(e)); return; }
     const context = new AudioContext();
     const mix = context.createMediaStreamDestination();
     const connected = new Set<string>();
     const add = (track?: MediaStreamTrack) => { if (!track || connected.has(track.id)) return; connected.add(track.id); context.createMediaStreamSource(new MediaStream([track])).connect(mix); };
-    display.getAudioTracks().forEach(add);
     add(r.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack);
     for (const p of r.remoteParticipants.values()) for (const pub of p.audioTrackPublications.values()) add(pub.track?.mediaStreamTrack);
     const onTrack = (track: RemoteTrack) => { if (track.kind === Track.Kind.Audio) add(track.mediaStreamTrack); };

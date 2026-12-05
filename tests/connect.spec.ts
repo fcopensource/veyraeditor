@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { createRoom, hostAction, joinRoom, roomService, type ConnectUser, type HostAction } from "../website/lib/connect";
+import { createRoom, hostAction, joinRoom, roomService, TrackSource, type ConnectUser, type HostAction } from "../website/lib/connect";
 
 /**
  * Veyra Connect end to end: three people in a real LiveKit room (a local `livekit-server --dev`), with Chromium's
@@ -181,6 +181,10 @@ test("Veyra Connect: rooms, video, chat, live code, host controls, screen share 
   const screen = guest.locator(".cx-screen video");
   await expect(screen).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => screen.evaluate(v => (v as HTMLVideoElement).videoWidth), { timeout: 20_000 }).toBeGreaterThan(0);
+  // Video only: the computer's sound would carry everyone's voices back into the room as an echo.
+  const published = (await service.listParticipants(code)).flatMap(p => p.tracks.map(t => t.source));
+  expect(published).toContain(TrackSource.SCREEN_SHARE);
+  expect(published).not.toContain(TrackSource.SCREEN_SHARE_AUDIO);
   await guest.locator(".cx-screen").hover();
   await guest.getByRole("button", { name: /Screenshot of Asha Host's screen/ }).click();
   await expect(guest.locator(".cx-saved")).toContainText("Screenshot saved");

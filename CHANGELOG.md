@@ -3,6 +3,13 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
+## 0.14.2
+
+**Veyra Connect fixes**
+- No more echo when someone shares their screen. Screen sharing sent the computer's sound too, and that includes everyone else's voices from its speakers, so they came back into the call again and again. Screen sharing is now picture only
+- Recordings no longer have every voice twice
+- In chat, messages from people who were already in the room when you joined show their name, not a code like u101-abc123
+
 ## 0.14.1
 
 **Veyra Connect: live rooms for coders** (View → Veyra Connect, or the camera button on the right)
