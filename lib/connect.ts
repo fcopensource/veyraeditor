@@ -31,6 +31,8 @@ function config(){
 export const roomService=()=>{const {url,key,secret}=config();return new RoomServiceClient(url.replace(/^ws/,"http"),key,secret);};
 const service=roomService;
 
+/** For tests: which kinds of track a participant publishes. */
+export {TrackSource};
 export const validCode=(code:string)=>CODE.test(code);
 export function newCode(){
   const part=(n:number)=>Array.from({length:n},()=>LETTERS[randomInt(LETTERS.length)]).join('');
