@@ -63,8 +63,9 @@ fn folder(app: &AppHandle) -> Result<PathBuf> {
 fn new_file(dir: &Path, name: &str, extension: &str) -> Result<(File, PathBuf)> {
     if !["webm", "mp4", "png"].contains(&extension) { return Err("Unsupported file type".into()); }
     let clean: String = name.chars().map(|c| if c.is_alphanumeric() || " -_.()".contains(c) { c } else { ' ' }).collect();
-    let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
-    let stem = match clean.trim_matches('.') { "" => "Veyra Connect".to_string(), s => s.chars().take(100).collect() };
+    // Words of only dots ("..") go, and so do dots at either end: the name can't climb out of the folder or hide.
+    let clean = clean.split_whitespace().filter(|word| !word.chars().all(|c| c == '.')).collect::<Vec<_>>().join(" ");
+    let stem = match clean.trim_matches(|c| c == '.' || c == ' ') { "" => "Veyra Connect".to_string(), s => s.chars().take(100).collect() };
     for n in 1..1000 {
         let file = if n == 1 { format!("{stem}.{extension}") } else { format!("{stem} ({n}).{extension}") };
         let path = dir.join(file);
