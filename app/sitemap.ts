@@ -18,6 +18,10 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
     ...JETBRAINS_PLUGINS.map(p=>({url:absolute(`/jetbrains/${p.slug}`),lastModified:new Date(p.released),changeFrequency:'monthly' as const,priority:0.7})),
     {url:absolute('/features'),lastModified:updated,changeFrequency:'monthly',priority:0.9},
     {url:absolute('/connect'),lastModified:new Date('2026-12-06'),changeFrequency:'monthly',priority:0.9},
+    {url:absolute('/meetup'),lastModified:new Date('2026-12-06'),changeFrequency:'monthly',priority:0.7},
+    {url:absolute('/meetup/guidelines'),lastModified:new Date('2026-12-06'),changeFrequency:'yearly',priority:0.4},
+    {url:absolute('/meetup/privacy'),lastModified:new Date('2026-12-06'),changeFrequency:'yearly',priority:0.4},
+    {url:absolute('/meetup/terms'),lastModified:new Date('2026-12-06'),changeFrequency:'yearly',priority:0.4},
     {url:absolute('/extensions'),lastModified:updated,changeFrequency:'monthly',priority:0.8},
     // Every extension's page, from lib/products.ts.
     ...EXTENSIONS.map(p=>({url:absolute(p.href),lastModified:p.updated?new Date(p.updated):updated,changeFrequency:'monthly' as const,priority:0.8})),
