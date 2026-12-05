@@ -1,6 +1,6 @@
 [package]
 name = "veyra"
-version = "0.13.1"
+version = "0.14.0"
 description = "Veyra desktop code editor"
 authors = ["you"]
 edition = "2021"
