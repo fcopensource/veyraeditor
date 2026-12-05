@@ -3,7 +3,7 @@
 The section for each version becomes its GitHub release notes and the "What's new" text in the
 in-app update prompt. Headings must be `## <version>`.
 
-## 0.14.0
+## 0.14.1
 
 **Veyra Connect: live rooms for coders** (View → Veyra Connect, or the camera button on the right)
 - Start a room and share its code or invite link; anyone signed in to Veyra can join from the app, and invite links open Veyra straight into the room
@@ -34,6 +34,7 @@ in-app update prompt. Headings must be `## <version>`.
 
 **Security**
 - Updated DOMPurify, which cleans the HTML in the Markdown preview, for a newly reported advisory
+- The Emmet language server Veyra installs now gets a patched tar, for newly reported advisories
 
 ## 0.13.0
 
