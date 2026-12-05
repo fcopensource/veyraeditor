@@ -747,3 +747,26 @@
 .app.light .veyra-lens-line.lens-error { background: #cf222e0d }
 .app.light .veyra-lens-line.lens-warning { background: #9a67000b }
 .app.light .veyra-lens-line.lens-info { background: #0969da08 }
+
+/* Zen mode: only the editor (and its tabs) stay; a quiet button and Esc Esc bring the rest back. */
+.app.zen .activity, .app.zen .statusbar { display: none }
+.zen-exit { position: fixed; right: 18px; bottom: 16px; z-index: 60; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--toolbar); color: var(--muted); font-size: 12px; opacity: .55; cursor: pointer; transition: opacity .15s, color .15s }
+.zen-exit:hover { opacity: 1; color: var(--text) }
+
+/* Markdown preview beside the editor (Ctrl/Cmd+Shift+V). */
+.markdown-pane { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--editor) }
+.markdown-pane .pane-header { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 12px; flex-shrink: 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px }
+.markdown-pane .pane-header span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.markdown-pane .pane-header button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer }
+.markdown-pane .pane-header button:hover { background: var(--hover); color: var(--text) }
+.markdown-preview { flex: 1; overflow: auto; padding: 20px 28px 40px; color: var(--text); font-size: 14px; line-height: 1.65; user-select: text }
+.markdown-preview h1, .markdown-preview h2 { padding-bottom: .3em; border-bottom: 1px solid var(--line); color: var(--bright) }
+.markdown-preview h3, .markdown-preview h4 { color: var(--bright) }
+.markdown-preview a { color: #589df6 }
+.markdown-preview code { padding: .15em .4em; border-radius: 4px; background: var(--hover); font-family: 'JetBrains Mono', Menlo, Consolas, monospace; font-size: .88em }
+.markdown-preview pre { padding: 12px 14px; border-radius: 6px; background: var(--sidebar); overflow: auto }
+.markdown-preview pre code { padding: 0; background: none }
+.markdown-preview blockquote { margin: 0; padding: 0 1em; border-left: 3px solid var(--line); color: var(--muted) }
+.markdown-preview table { border-collapse: collapse }
+.markdown-preview th, .markdown-preview td { padding: 6px 12px; border: 1px solid var(--line) }
+.markdown-preview img { max-width: 100% }
