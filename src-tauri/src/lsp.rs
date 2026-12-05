@@ -29,9 +29,9 @@ const SPECS: &[Spec] = &[
     Spec { key: "prettier", packages: &["prettier@3.9.9"], main: "prettier", bin: "prettier", args: &[] },
 ];
 /// package.json for each tool's folder. `overrides` force patched versions of vulnerable transitive dependencies:
-/// tar < 7.5.21 (GHSA-34x7-hfp2-rc4v and others) arrives through @olrtg/emmet-language-server's dependency tree.
+/// tar <= 8.0.1 (GHSA-34x7-hfp2-rc4v and others) arrives through @olrtg/emmet-language-server's dependency tree.
 /// scripts/audit-language-tools.mjs reads this same manifest, so CI audits exactly what users install.
-const TOOL_MANIFEST: &str = r#"{"name":"veyra-language-tool","private":true,"overrides":{"tar":"^7.5.22"}}"#;
+const TOOL_MANIFEST: &str = r#"{"name":"veyra-language-tool","private":true,"overrides":{"tar":"^8.1.3"}}"#;
 fn spec(key: &str) -> Result<&'static Spec> { SPECS.iter().find(|s| s.key == key).ok_or_else(|| format!("Unknown language tool: {key}")) }
 
 struct Server { child: Child, stdin: ChildStdin }
