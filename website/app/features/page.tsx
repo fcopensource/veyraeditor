@@ -3,13 +3,13 @@ import {OG_IMAGE} from '@/lib/site';
 import Link from 'next/link';
 import {
   ArrowRight, Braces, Check, Command, FolderGit2, HeartPulse, KeyRound, LayoutPanelLeft, LockKeyhole,
-  History, ListTodo, Puzzle, RefreshCw, Search, Sparkles, TerminalSquare, Wrench,
+  History, ListTodo, Puzzle, RefreshCw, Search, Sparkles, TerminalSquare, Video, Wrench,
 } from 'lucide-react';
 import {ClosingCTA,ContentPage} from '@/components/ContentPage';
 
 export const metadata:Metadata={
   title:'Features: Editor, IntelliSense, Git, Terminal & Search',
-  description:'Veyra Studio features: Monaco editing, IntelliSense, ESLint, Prettier, built-in Git, a real terminal, Search Everywhere and Live Server. Free.',
+  description:'Veyra Studio features: Monaco editing, IntelliSense, ESLint, Prettier, built-in Git, a real terminal, Search Everywhere, Live Server and live rooms. Free.',
   alternates:{canonical:'/features'},
   openGraph:{images:[OG_IMAGE],url:'/features',title:'Veyra features: a complete, local-first code editor'},
 };
@@ -100,6 +100,7 @@ export default function Features(){
     <section className="content-section">
       <header><span>BUILT IN</span><h2>A complete workspace, out of the box.</h2><p>No setup marathon. Everything below works the moment Veyra opens.</p></header>
       <div className="cards">
+        <article className="card"><Video/><h3>Veyra Connect</h3><p>Live rooms for coding together: video, voice, screen sharing, chat with highlighted code, and a shared file everyone can follow or edit. <Link href="/blog/veyra-connect-live-rooms">See it</Link></p></article>
         <article className="card"><FolderGit2/><h3>Git you can see</h3><p>Gutter markers, file badges and side-by-side diffs. Stage, commit, amend, switch branches, stash, pull and push in a click, with history at hand.</p></article>
         <article className="card"><TerminalSquare/><h3>A real terminal</h3><p>PowerShell, zsh or bash on a native PTY. Multiple sessions and one-key &quot;run this file&quot;, right beside your code.</p></article>
         <article className="card"><ListTodo/><h3>TODO window</h3><p>Every TODO, FIXME, HACK and BUG comment in your project, grouped by file and filterable by tag. Click one to jump straight to the line.</p></article>
