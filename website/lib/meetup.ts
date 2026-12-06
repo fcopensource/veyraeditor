@@ -161,6 +161,9 @@ function ensureSchema(){
     // Reports can be about a post (added after the first release).
     const cols=await query<(RowDataPacket&{c:string})[]>("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='meetup_reports'");
     if(!cols.some(r=>r.c==='post_id'))await query('ALTER TABLE meetup_reports ADD COLUMN post_id BIGINT UNSIGNED NULL');
+    // A like can carry a short note, delivered as the first message if it becomes a match.
+    const swipeCols=await query<(RowDataPacket&{c:string})[]>("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='meetup_swipes'");
+    if(!swipeCols.some(r=>r.c==='note'))await query("ALTER TABLE meetup_swipes ADD COLUMN note VARCHAR(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL");
   })()
     .catch(error=>{g.veyraMeetupSchema=undefined;throw error;});
   return g.veyraMeetupSchema;
@@ -175,7 +178,8 @@ export async function signedIn(request:Request):Promise<TokenUser>{
   return user;
 }
 type ProfileRow=RowDataPacket&{user_id:number;name:string;birthdate:Date|string;gender:Gender;interested_in:Interested;bio:string;job:string;prompt_q:string;prompt_a:string;
-  interests:string;city:string;lat:string|null;lng:string|null;min_age:number;max_age:number;max_km:number;paused:number;banned:number};
+  interests:string;city:string;lat:string|null;lng:string|null;min_age:number;max_age:number;max_km:number;paused:number;banned:number;
+  active_at:Date|string;created_at:Date|string};
 async function profileRow(userId:number){return (await q<ProfileRow[]>('SELECT * FROM meetup_profiles WHERE user_id=?',[userId]))[0]??null;}
 /** The signed-in person's profile; a 409 when they haven't made one yet, a 403 when they are banned. */
 async function member(request:Request){
@@ -197,6 +201,7 @@ export const ageOf=(birthdate:Date|string,now=new Date())=>{
   return age;
 };
 const isoDate=(d:Date|string)=>typeof d==='string'?d.slice(0,10):d.toISOString().slice(0,10);
+const DAY=24*60*60*1000;
 const interestsOf=(s:string)=>s?s.split('|').filter(Boolean):[];
 const coord=(v:unknown,limit:number)=>{const n=Number(v);return Number.isFinite(n)&&Math.abs(n)<=limit?Math.round(n*100)/100:null;};
 
@@ -206,7 +211,8 @@ async function photoIds(userId:number){
 /** What the app shows on a card. Never the email, exact location or date of birth: only age and rough distance. */
 function publicProfile(p:ProfileRow,photos:number[],km:number|null){
   return {id:p.user_id,name:p.name,age:ageOf(p.birthdate),bio:p.bio,job:p.job,prompt:p.prompt_q?{question:p.prompt_q,answer:p.prompt_a}:null,
-    interests:interestsOf(p.interests),city:p.city,distanceKm:km===null?null:Math.max(1,Math.round(km)),photos};
+    interests:interestsOf(p.interests),city:p.city,distanceKm:km===null?null:Math.max(1,Math.round(km)),photos,
+    activeToday:Date.now()-new Date(p.active_at).getTime()<DAY,newHere:Date.now()-new Date(p.created_at).getTime()<7*DAY};
 }
 function ownProfile(p:ProfileRow,photos:number[]){
   return {...publicProfile(p,photos,null),birthdate:isoDate(p.birthdate),gender:p.gender,interestedIn:p.interested_in,
@@ -245,7 +251,8 @@ export async function saveProfile(request:Request){
   const maxAge=Math.max(minAge,Math.min(99,Number(body.maxAge??existing?.max_age??60)|0));
   const maxKm=Math.max(1,Math.min(500,Number(body.maxKm??existing?.max_km??50)|0));
   // Location is rounded to about a kilometre and only ever used to show a rough distance.
-  const lat=body.lat===undefined?existing?.lat??null:coord(body.lat,90), lng=body.lng===undefined?existing?.lng??null:coord(body.lng,180);
+  const hide=body.clearLocation===true;
+  const lat=hide?null:body.lat===undefined?existing?.lat??null:coord(body.lat,90), lng=hide?null:body.lng===undefined?existing?.lng??null:coord(body.lng,180);
   const values=[name,gender,interested,clean(body.bio??existing?.bio,500),clean(body.job??existing?.job,60),promptQ,promptA,interests,
     clean(body.city??existing?.city,60),lat,lng,minAge,maxAge,maxKm,(body.paused??!!existing?.paused)?1:0];
   if(existing)await q(`UPDATE meetup_profiles SET name=?,gender=?,interested_in=?,bio=?,job=?,prompt_q=?,prompt_a=?,interests=?,city=?,lat=?,lng=?,min_age=?,max_age=?,max_km=?,paused=? WHERE user_id=?`,[...values,user.id]);
@@ -334,8 +341,8 @@ async function visibleMember(userId:number,viewer:number){
 /** Like or pass. A like is private: the other person only learns about it if they like you too, which makes a match. */
 export async function swipe(request:Request){
   const {user}=await member(request);
-  const body=await request.json().catch(()=>null) as {userId?:unknown;like?:unknown}|null;
-  const other=Number(body?.userId), like=body?.like===true;
+  const body=await request.json().catch(()=>null) as {userId?:unknown;like?:unknown;note?:unknown}|null;
+  const other=Number(body?.userId), like=body?.like===true, note=like?clean(body?.note,200):'';
   if(!Number.isInteger(other)||other===user.id)throw new MeetupError(400,'Choose someone to like or pass.');
   const them=await visibleMember(other,user.id);
   if(!them)throw new MeetupError(404,'This person is no longer available.');
@@ -343,13 +350,18 @@ export async function swipe(request:Request){
     const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_swipes WHERE from_id=? AND liked=1 AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
     if(Number(n)>=FREE_DAILY_LIKES)throw new MeetupError(402,`You’ve used today’s ${FREE_DAILY_LIKES} likes. Get Veyra Meetup Plus for unlimited likes, or come back tomorrow.`,'plus_required');
   }
-  await q('INSERT INTO meetup_swipes (from_id,to_id,liked) VALUES (?,?,?) ON DUPLICATE KEY UPDATE liked=VALUES(liked),created_at=UTC_TIMESTAMP()',[user.id,other,like?1:0]);
+  await q('INSERT INTO meetup_swipes (from_id,to_id,liked,note) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE liked=VALUES(liked),note=VALUES(note),created_at=NOW()',[user.id,other,like?1:0,note||null]);
   if(!like)return {match:null};
-  const back=await q<RowDataPacket[]>('SELECT 1 FROM meetup_swipes WHERE from_id=? AND to_id=? AND liked=1',[other,user.id]);
+  const back=await q<(RowDataPacket&{note:string|null})[]>('SELECT note FROM meetup_swipes WHERE from_id=? AND to_id=? AND liked=1',[other,user.id]);
   if(!back.length)return {match:null};
   const [a,b]=user.id<other?[user.id,other]:[other,user.id];
-  await q('INSERT IGNORE INTO meetup_matches (user_a,user_b) VALUES (?,?)',[a,b]);
+  const created=await q<ResultSetHeader>('INSERT IGNORE INTO meetup_matches (user_a,user_b) VALUES (?,?)',[a,b]);
   const match=(await q<(RowDataPacket&{id:number})[]>('SELECT id FROM meetup_matches WHERE user_a=? AND user_b=? AND ended_at IS NULL',[a,b]))[0];
+  // The notes that came with the two likes open the conversation: theirs first (it was sent first), then yours.
+  if(match&&created.affectedRows){
+    if(back[0].note)await q('INSERT INTO meetup_messages (match_id,sender_id,body) VALUES (?,?,?)',[match.id,other,back[0].note]);
+    if(note)await q('INSERT INTO meetup_messages (match_id,sender_id,body) VALUES (?,?,?)',[match.id,user.id,note]);
+  }
   return {match:match?{id:match.id,person:publicProfile(them,await photoIds(other),null)}:null};
 }
 

@@ -10,7 +10,7 @@ export const metadata:Metadata={
 
 export default function MeetupPrivacy(){
   return <><Nav/><main className="page-shell"><article className="legal">
-    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Privacy Policy</h1><p>Last updated 7 December 2026</p></div>
+    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Privacy Policy</h1><p>Last updated 8 December 2026</p></div>
     <p>Veyra Meetup is a dating app for iPhone made by Veyra, a FlightCoders company. This policy explains what the app stores, who can see it and how you can delete it. We do not sell your data, we do not show ads, and we do not use your data to track you across other apps or websites.</p>
 
     <h2>What we store</h2>
@@ -26,7 +26,7 @@ export default function MeetupPrivacy(){
     <ul>
       <li>Other members can see your profile: first name, <strong>age</strong> (not your date of birth), photos, the details you added and a rough distance (for example &ldquo;4 km away&rdquo;).</li>
       <li>Your posts can be seen by other members, with how many people liked them.</li>
-      <li><strong>Your likes are private.</strong> Someone learns that you liked them only if they like you too, which creates a match.</li>
+      <li><strong>Your likes are private.</strong> Someone learns that you liked them only if they like you too, which creates a match. A note you add to a like is shown to them only then, as the first message of your chat.</li>
       <li>Your messages are visible only to you and the person you matched with, and to our moderators when a member reports a conversation.</li>
       <li>People you block, and people who block you, can no longer see each other at all.</li>
     </ul>
