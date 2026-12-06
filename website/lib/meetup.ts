@@ -2,17 +2,20 @@ import 'server-only';
 import type {ResultSetHeader,RowDataPacket} from 'mysql2';
 import {tokenUser,type TokenUser} from './ai';
 import {query} from './db';
+import {accountToken,BUNDLE_ID,PLUS_PRODUCTS,verifyTransaction} from './meetup-apple';
 
 /*
  * Veyra Meetup: the dating app for iPhone. People sign in with their Veyra account, make a profile with photos, and
  * like or pass on each other in private. Only when two people like each other is there a match, and only matched
  * people can message each other. Anyone can unmatch, block or report at any time; reports go to the moderators.
  * 18+ only: the date of birth is checked when the profile is created and can't be changed afterwards.
+ * Members can also share posts (a photo and a caption) that others can like. Veyra Meetup Plus, bought in the app
+ * through the App Store, removes the daily limits on likes and messages.
  */
 
-export class MeetupError extends Error{constructor(readonly status:number,message:string){super(message);}}
+export class MeetupError extends Error{constructor(readonly status:number,message:string,readonly code?:string){super(message);}}
 export const meetupError=(error:unknown)=>error instanceof MeetupError
-  ?Response.json({error:error.message},{status:error.status,headers:{'Cache-Control':'no-store'}})
+  ?Response.json({error:error.message,code:error.code},{status:error.status,headers:{'Cache-Control':'no-store'}})
   :(console.error('Veyra Meetup:',error),Response.json({error:'Veyra Meetup is having trouble. Please try again.'},{status:502,headers:{'Cache-Control':'no-store'}}));
 export const ok=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
@@ -22,7 +25,10 @@ export type Gender=(typeof GENDERS)[number];
 export type Interested=(typeof INTERESTED)[number];
 export const REPORT_REASONS=['fake','harassment','nudity','underage','scam','hate','other'] as const;
 export const MAX_PHOTOS=6;
-export const MAX_PHOTO_BYTES=3*1024*1024;
+export const MAX_PHOTO_BYTES=8*1024*1024;
+export const FREE_DAILY_LIKES=50;
+export const FREE_DAILY_MESSAGES=30;
+export const DAILY_POSTS=10;
 export const MIN_AGE=18;
 
 const SCHEMA=[
@@ -117,11 +123,45 @@ const SCHEMA=[
     CONSTRAINT meetup_reports_reporter FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE SET NULL,
     CONSTRAINT meetup_reports_reported FOREIGN KEY (reported_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS meetup_posts (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    caption VARCHAR(500) NOT NULL DEFAULT '',
+    photo MEDIUMBLOB NOT NULL,
+    removed TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY meetup_posts_user (user_id,id),
+    CONSTRAINT meetup_posts_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS meetup_post_likes (
+    post_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (post_id,user_id),
+    CONSTRAINT meetup_post_likes_post FOREIGN KEY (post_id) REFERENCES meetup_posts(id) ON DELETE CASCADE,
+    CONSTRAINT meetup_post_likes_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`,
+  // One row per account: its latest verified App Store subscription. A purchase can unlock only one account.
+  `CREATE TABLE IF NOT EXISTS meetup_subscriptions (
+    user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    original_transaction_id VARCHAR(64) NOT NULL,
+    product_id VARCHAR(100) NOT NULL,
+    environment VARCHAR(20) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    revoked TINYINT(1) NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY meetup_subscriptions_original (original_transaction_id),
+    CONSTRAINT meetup_subscriptions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`,
 ];
 const g=globalThis as unknown as {veyraMeetupSchema?:Promise<void>};
 /** Creates Veyra Meetup's tables once per server process (after the users table exists). */
 function ensureSchema(){
-  g.veyraMeetupSchema??=(async()=>{await query('SELECT 1 FROM users LIMIT 1');for(const statement of SCHEMA)await query(statement);})()
+  g.veyraMeetupSchema??=(async()=>{await query('SELECT 1 FROM users LIMIT 1');for(const statement of SCHEMA)await query(statement);
+    // Reports can be about a post (added after the first release).
+    const cols=await query<(RowDataPacket&{c:string})[]>("SELECT COLUMN_NAME AS c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='meetup_reports'");
+    if(!cols.some(r=>r.c==='post_id'))await query('ALTER TABLE meetup_reports ADD COLUMN post_id BIGINT UNSIGNED NULL');
+  })()
     .catch(error=>{g.veyraMeetupSchema=undefined;throw error;});
   return g.veyraMeetupSchema;
 }
@@ -176,7 +216,7 @@ function ownProfile(p:ProfileRow,photos:number[]){
 export async function getProfile(request:Request){
   const user=await signedIn(request);
   const p=await profileRow(user.id);
-  return {account:{name:user.name,email:user.email},profile:p?ownProfile(p,await photoIds(user.id)):null};
+  return {account:{name:user.name,email:user.email},profile:p?ownProfile(p,await photoIds(user.id)):null,plus:await plusStatus(user.id)};
 }
 
 /** Creates or updates the signed-in person's profile. The date of birth is set once, and must be 18+. */
@@ -218,8 +258,7 @@ export async function saveProfile(request:Request){
 export async function addPhoto(request:Request){
   const {user}=await member(request);
   const data=Buffer.from(await request.arrayBuffer());
-  if(data.length<1000||data.length>MAX_PHOTO_BYTES)throw new MeetupError(400,'That photo is too large. Try another one.');
-  if(!(data[0]===0xff&&data[1]===0xd8&&data[2]===0xff))throw new MeetupError(400,'Photos must be JPEG images.');
+  checkJpeg(data);
   const ids=await photoIds(user.id);
   if(ids.length>=MAX_PHOTOS)throw new MeetupError(400,'You can have up to six photos.');
   await q('INSERT INTO meetup_photos (user_id,position,data) VALUES (?,?,?)',[user.id,ids.length,data]);
@@ -300,6 +339,10 @@ export async function swipe(request:Request){
   if(!Number.isInteger(other)||other===user.id)throw new MeetupError(400,'Choose someone to like or pass.');
   const them=await visibleMember(other,user.id);
   if(!them)throw new MeetupError(404,'This person is no longer available.');
+  if(like&&!(await plusStatus(user.id)).active){
+    const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_swipes WHERE from_id=? AND liked=1 AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
+    if(Number(n)>=FREE_DAILY_LIKES)throw new MeetupError(402,`You’ve used today’s ${FREE_DAILY_LIKES} likes. Get Veyra Meetup Plus for unlimited likes, or come back tomorrow.`,'plus_required');
+  }
   await q('INSERT INTO meetup_swipes (from_id,to_id,liked) VALUES (?,?,?) ON DUPLICATE KEY UPDATE liked=VALUES(liked),created_at=UTC_TIMESTAMP()',[user.id,other,like?1:0]);
   if(!like)return {match:null};
   const back=await q<RowDataPacket[]>('SELECT 1 FROM meetup_swipes WHERE from_id=? AND to_id=? AND liked=1',[other,user.id]);
@@ -362,6 +405,10 @@ export async function send(request:Request,matchId:number){
   const body=await request.json().catch(()=>null) as {text?:unknown}|null;
   const text=clean(body?.text,2000);
   if(!text)throw new MeetupError(400,'Write a message first.');
+  if(!(await plusStatus(user.id)).active){
+    const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_messages WHERE sender_id=? AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
+    if(Number(n)>=FREE_DAILY_MESSAGES)throw new MeetupError(402,`You’ve sent today’s ${FREE_DAILY_MESSAGES} free messages. Get Veyra Meetup Plus to keep talking without limits.`,'plus_required');
+  }
   const now=Date.now(), times=(recent.get(user.id)||[]).filter(t=>now-t<60_000);
   if(times.length>=30)throw new MeetupError(429,'You’re sending messages very fast. Take a breath and try again in a minute.');
   recent.set(user.id,[...times,now]);
@@ -395,12 +442,17 @@ export async function block(request:Request){
 /** Reports someone to the moderators, and blocks them. */
 export async function report(request:Request){
   const {user}=await member(request);
-  const body=await request.json().catch(()=>null) as {userId?:unknown;reason?:unknown;details?:unknown}|null;
-  const other=Number(body?.userId), reason=String(body?.reason||'');
+  const body=await request.json().catch(()=>null) as {userId?:unknown;postId?:unknown;reason?:unknown;details?:unknown}|null;
+  let other=Number(body?.userId);const reason=String(body?.reason||''), postId=Number(body?.postId)|0;
+  if(postId){
+    const post=(await q<(RowDataPacket&{user_id:number})[]>('SELECT user_id FROM meetup_posts WHERE id=?',[postId]))[0];
+    if(!post)throw new MeetupError(404,'That post is already gone.');
+    other=post.user_id;
+  }
   if(!Number.isInteger(other)||other===user.id)throw new MeetupError(400,'Choose someone to report.');
   if(!(REPORT_REASONS as readonly string[]).includes(reason))throw new MeetupError(400,'Choose a reason for your report.');
   if(!(await q<RowDataPacket[]>('SELECT 1 FROM meetup_profiles WHERE user_id=?',[other])).length)throw new MeetupError(404,'This person is no longer on Veyra Meetup.');
-  await q('INSERT INTO meetup_reports (reporter_id,reported_id,reason,details) VALUES (?,?,?,?)',[user.id,other,reason,clean(body?.details,1000)]);
+  await q('INSERT INTO meetup_reports (reporter_id,reported_id,reason,details,post_id) VALUES (?,?,?,?,?)',[user.id,other,reason,clean(body?.details,1000),postId||null]);
   await blockUser(user.id,other);
   return {ok:true};
 }
@@ -415,32 +467,151 @@ export async function deleteAccount(request:Request){
 
 /* ---------- Moderation (admin key) ---------- */
 export async function openReports(){
-  const rows=await q<(RowDataPacket&{id:number;reporter_id:number|null;reported_id:number;reason:string;details:string;created_at:Date;name:string|null;banned:number|null;reports:number})[]>(`
+  const rows=await q<(RowDataPacket&{id:number;reporter_id:number|null;reported_id:number;reason:string;details:string;created_at:Date;name:string|null;banned:number|null;reports:number;post_id:number|null})[]>(`
     SELECT r.*, p.name, p.banned, (SELECT COUNT(*) FROM meetup_reports x WHERE x.reported_id=r.reported_id) AS reports
     FROM meetup_reports r LEFT JOIN meetup_profiles p ON p.user_id=r.reported_id
     WHERE r.status='open' ORDER BY r.created_at LIMIT 200`);
   const list=[];
   for(const r of rows)list.push({id:r.id,reason:r.reason,details:r.details,at:r.created_at,reportedId:r.reported_id,name:r.name,banned:!!r.banned,
-    totalReports:Number(r.reports),photos:await photoIds(r.reported_id)});
+    totalReports:Number(r.reports),photos:await photoIds(r.reported_id),postId:r.post_id});
   return {reports:list};
 }
 /** A moderator's decision: dismiss the report, remove one photo, or ban the account (hidden from everyone). */
-export async function resolveReport(id:number,action:'dismiss'|'ban'|'remove-photo',photoId?:number){
-  const r=(await q<(RowDataPacket&{reported_id:number})[]>('SELECT reported_id FROM meetup_reports WHERE id=?',[id]))[0];
+export async function resolveReport(id:number,action:'dismiss'|'ban'|'remove-photo'|'remove-post',photoId?:number){
+  const r=(await q<(RowDataPacket&{reported_id:number;post_id:number|null})[]>('SELECT reported_id,post_id FROM meetup_reports WHERE id=?',[id]))[0];
   if(!r)throw new MeetupError(404,'Report not found.');
   if(action==='ban'){
     await q('UPDATE meetup_profiles SET banned=1 WHERE user_id=?',[r.reported_id]);
     await q('UPDATE meetup_matches SET ended_at=UTC_TIMESTAMP() WHERE (user_a=? OR user_b=?) AND ended_at IS NULL',[r.reported_id,r.reported_id]);
     await q("UPDATE meetup_reports SET status='actioned',resolved_at=UTC_TIMESTAMP() WHERE reported_id=? AND status='open'",[r.reported_id]);
+  }else if(action==='remove-post'){
+    await q('UPDATE meetup_posts SET removed=1 WHERE id=? AND user_id=?',[r.post_id??0,r.reported_id]);
+    await q("UPDATE meetup_reports SET status='actioned',resolved_at=UTC_TIMESTAMP() WHERE id=?",[id]);
   }else if(action==='remove-photo'){
     await q('UPDATE meetup_photos SET removed=1 WHERE id=? AND user_id=?',[photoId??0,r.reported_id]);
     await q("UPDATE meetup_reports SET status='actioned',resolved_at=UTC_TIMESTAMP() WHERE id=?",[id]);
   }else await q("UPDATE meetup_reports SET status='dismissed',resolved_at=UTC_TIMESTAMP() WHERE id=?",[id]);
   return {ok:true};
 }
+/** A post's photo for moderators, including removed ones. */
+export async function moderatorPostPhoto(id:number){
+  const rows=await q<(RowDataPacket&{photo:Buffer})[]>('SELECT photo FROM meetup_posts WHERE id=?',[id]);
+  if(!rows[0])throw new MeetupError(404,'Post not found.');
+  return rows[0].photo;
+}
 /** A photo for moderators, including removed ones. */
 export async function moderatorPhoto(id:number){
   const rows=await q<(RowDataPacket&{data:Buffer})[]>('SELECT data FROM meetup_photos WHERE id=?',[id]);
   if(!rows[0])throw new MeetupError(404,'Photo not found.');
   return rows[0].data;
+}
+
+/* ---------- Photos are JPEG, high resolution ---------- */
+function checkJpeg(data:Buffer){
+  if(data.length<1000)throw new MeetupError(400,'That photo couldn’t be read. Try another one.');
+  if(data.length>MAX_PHOTO_BYTES)throw new MeetupError(400,'That photo is too large. Try another one.');
+  if(!(data[0]===0xff&&data[1]===0xd8&&data[2]===0xff))throw new MeetupError(400,'Photos must be JPEG images.');
+}
+
+/* ---------- Posts ---------- */
+type PostRow=ProfileRow&{post_id:number;caption:string;posted_at:Date;likes:number;liked:number};
+const visibleAuthor=`p.banned=0 AND NOT EXISTS (SELECT 1 FROM meetup_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=?))`;
+async function postsWhere(viewer:number,where:string,params:unknown[],limit:number){
+  const rows=await q<PostRow[]>(`
+    SELECT p.*, po.id AS post_id, po.caption, po.created_at AS posted_at,
+      (SELECT COUNT(*) FROM meetup_post_likes l WHERE l.post_id=po.id) AS likes,
+      EXISTS(SELECT 1 FROM meetup_post_likes l WHERE l.post_id=po.id AND l.user_id=?) AS liked
+    FROM meetup_posts po JOIN meetup_profiles p ON p.user_id=po.user_id
+    WHERE po.removed=0 AND ${visibleAuthor} AND ${where}
+    ORDER BY po.id DESC LIMIT ${limit}`,[viewer,viewer,viewer,...params]);
+  const authors=new Map<number,number[]>();
+  const list=[];
+  for(const r of rows){
+    if(!authors.has(r.user_id))authors.set(r.user_id,await photoIds(r.user_id));
+    list.push({id:r.post_id,caption:r.caption,at:r.posted_at,likes:Number(r.likes),liked:!!Number(r.liked),mine:r.user_id===viewer,
+      author:publicProfile(r,authors.get(r.user_id)!,null)});
+  }
+  return list;
+}
+/** Newest posts from members you can see (not paused, unless it's you), 20 at a time: ?before=<post id>. */
+export async function feed(request:Request){
+  const {user}=await member(request);
+  const before=Math.max(0,Number(new URL(request.url).searchParams.get('before'))|0);
+  return {posts:await postsWhere(user.id,'(p.paused=0 OR p.user_id=?) AND (?=0 OR po.id<?)',[user.id,before,before],20)};
+}
+/** One member's posts, for their profile. */
+export async function personPosts(request:Request,personId:number){
+  const {user}=await member(request);
+  return {posts:await postsWhere(user.id,'p.user_id=?',[personId],30)};
+}
+/** Shares a post: the body is the JPEG photo, ?caption= the caption. */
+export async function createPost(request:Request){
+  const {user}=await member(request);
+  const data=Buffer.from(await request.arrayBuffer());
+  checkJpeg(data);
+  const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_posts WHERE user_id=? AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
+  if(Number(n)>=DAILY_POSTS)throw new MeetupError(429,`You can share up to ${DAILY_POSTS} posts a day. Try again tomorrow.`);
+  const caption=clean(new URL(request.url).searchParams.get('caption'),500);
+  const result=await q<ResultSetHeader>('INSERT INTO meetup_posts (user_id,caption,photo) VALUES (?,?,?)',[user.id,caption,data]);
+  return {post:(await postsWhere(user.id,'po.id=?',[result.insertId],1))[0]};
+}
+async function visiblePost(viewer:number,postId:number){
+  const rows=await q<(RowDataPacket&{user_id:number})[]>(`SELECT po.user_id FROM meetup_posts po JOIN meetup_profiles p ON p.user_id=po.user_id
+    WHERE po.id=? AND po.removed=0 AND ${visibleAuthor}`,[postId,viewer,viewer]);
+  if(!rows[0])throw new MeetupError(404,'That post is no longer available.');
+  return rows[0];
+}
+export async function postPhoto(request:Request,postId:number){
+  const user=await signedIn(request);
+  await visiblePost(user.id,postId);
+  return (await q<(RowDataPacket&{photo:Buffer})[]>('SELECT photo FROM meetup_posts WHERE id=?',[postId]))[0].photo;
+}
+async function postLikes(postId:number,viewer:number){
+  const [r]=await q<(RowDataPacket&{likes:number;liked:number})[]>(
+    'SELECT COUNT(*) AS likes, SUM(user_id=?) AS liked FROM meetup_post_likes WHERE post_id=?',[viewer,postId]);
+  return {likes:Number(r.likes),liked:!!Number(r.liked)};
+}
+export async function likePost(request:Request,postId:number){
+  const {user}=await member(request);
+  await visiblePost(user.id,postId);
+  await q('INSERT IGNORE INTO meetup_post_likes (post_id,user_id) VALUES (?,?)',[postId,user.id]);
+  return postLikes(postId,user.id);
+}
+export async function unlikePost(request:Request,postId:number){
+  const {user}=await member(request);
+  await q('DELETE FROM meetup_post_likes WHERE post_id=? AND user_id=?',[postId,user.id]);
+  return postLikes(postId,user.id);
+}
+export async function deletePost(request:Request,postId:number){
+  const {user}=await member(request);
+  const result=await q<ResultSetHeader>('UPDATE meetup_posts SET removed=1 WHERE id=? AND user_id=?',[postId,user.id]);
+  if(!result.affectedRows)throw new MeetupError(404,'That post is already gone.');
+  return {ok:true};
+}
+
+/* ---------- Veyra Meetup Plus ---------- */
+export async function plusStatus(userId:number){
+  const row=(await q<(RowDataPacket&{expires_at:Date;revoked:number;product_id:string})[]>(
+    'SELECT expires_at,revoked,product_id FROM meetup_subscriptions WHERE user_id=?',[userId]))[0];
+  const active=!!row&&!row.revoked&&row.expires_at.getTime()>Date.now();
+  return {active,until:row&&!row.revoked?row.expires_at:null,product:row?.product_id??null,accountToken:accountToken(userId),
+    freeLikes:FREE_DAILY_LIKES,freeMessages:FREE_DAILY_MESSAGES};
+}
+/** The app sends the signed App Store transaction after a purchase, a renewal or a restore. */
+export async function claimPlus(request:Request){
+  const {user}=await member(request);
+  const body=await request.json().catch(()=>null) as {transaction?:unknown}|null;
+  let t;
+  try{t=verifyTransaction(String(body?.transaction||''));}
+  catch(error){console.warn('Veyra Meetup Plus: rejected a transaction:',(error as Error).message);throw new MeetupError(400,'This purchase couldn’t be verified with the App Store.');}
+  if(t.bundleId!==BUNDLE_ID||!PLUS_PRODUCTS.includes(t.productId))throw new MeetupError(400,'This purchase isn’t for Veyra Meetup Plus.');
+  if(t.appAccountToken&&t.appAccountToken.toLowerCase()!==accountToken(user.id))throw new MeetupError(403,'This purchase belongs to another Veyra account.');
+  const owner=(await q<(RowDataPacket&{user_id:number})[]>('SELECT user_id FROM meetup_subscriptions WHERE original_transaction_id=?',[t.originalTransactionId]))[0];
+  if(owner&&owner.user_id!==user.id)throw new MeetupError(403,'This purchase belongs to another Veyra account.');
+  const expires=new Date(t.expiresDate??0);
+  await q(`INSERT INTO meetup_subscriptions (user_id,original_transaction_id,product_id,environment,expires_at,revoked) VALUES (?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE original_transaction_id=VALUES(original_transaction_id),product_id=VALUES(product_id),environment=VALUES(environment),
+    expires_at=VALUES(expires_at),revoked=VALUES(revoked)`,
+    [user.id,t.originalTransactionId,t.productId,t.environment,expires,t.revocationDate?1:0]);
+  return {plus:await plusStatus(user.id)};
 }
