@@ -10,7 +10,7 @@ export const metadata:Metadata={
 
 export default function MeetupTerms(){
   return <><Nav/><main className="page-shell"><article className="legal">
-    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Terms of Use</h1><p>Last updated 6 December 2026</p></div>
+    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Terms of Use</h1><p>Last updated 7 December 2026</p></div>
     <p>These terms apply when you use Veyra Meetup, a dating app made by Veyra, a FlightCoders company. By creating a profile you agree to them.</p>
 
     <h2>Who can use Veyra Meetup</h2>
@@ -21,6 +21,17 @@ export default function MeetupTerms(){
 
     <h2>Your content</h2>
     <p>You own the photos and text you add. You give us permission to store them and show them to other members so the app can work. You are responsible for what you post and send.</p>
+
+    <h2>Posts</h2>
+    <p>Posts you share (a photo and a caption) can be seen and liked by other members. The same rules apply to posts as to profiles and messages. You can delete your posts at any time.</p>
+
+    <h2>Veyra Meetup Plus</h2>
+    <p>Veyra Meetup is free to use, with up to 50 likes and 30 messages a day. Veyra Meetup Plus is an optional subscription that removes these limits. It is bought and billed through your Apple ID at the price shown in the app before you confirm.</p>
+    <ul>
+      <li>The subscription renews automatically at the end of each period unless you turn off auto-renew at least 24 hours before it ends. Your Apple ID is charged for the renewal within 24 hours before the period ends.</li>
+      <li>You can manage or cancel it at any time in your iPhone&apos;s <em>Settings → your name → Subscriptions</em>. Cancelling stops the next renewal; Plus stays on until the end of the period you paid for.</li>
+      <li>Refunds are handled by Apple under its own policies. Deleting your Veyra account does not cancel the subscription; cancel it in Settings too.</li>
+    </ul>
 
     <h2>Meeting people</h2>
     <p>We do not run criminal background checks on members. Be careful when you talk to or meet someone: meet in a public place, tell a friend where you&apos;ll be, and never send money. Unmatch, block or report anyone who makes you uncomfortable.</p>
