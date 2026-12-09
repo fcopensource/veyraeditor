@@ -141,6 +141,16 @@ const SCHEMA=[
     CONSTRAINT meetup_post_likes_post FOREIGN KEY (post_id) REFERENCES meetup_posts(id) ON DELETE CASCADE,
     CONSTRAINT meetup_post_likes_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   ) ENGINE=InnoDB`,
+  // Following someone shows their posts in your Following feed. It doesn't let anyone message you.
+  `CREATE TABLE IF NOT EXISTS meetup_follows (
+    follower_id BIGINT UNSIGNED NOT NULL,
+    followed_id BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (follower_id,followed_id),
+    KEY meetup_follows_followed (followed_id),
+    CONSTRAINT meetup_follows_follower FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT meetup_follows_followed FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`,
   // One row per account: its latest verified App Store subscription. A purchase can unlock only one account.
   `CREATE TABLE IF NOT EXISTS meetup_subscriptions (
     user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
@@ -222,7 +232,7 @@ function ownProfile(p:ProfileRow,photos:number[]){
 export async function getProfile(request:Request){
   const user=await signedIn(request);
   const p=await profileRow(user.id);
-  return {account:{name:user.name,email:user.email},profile:p?ownProfile(p,await photoIds(user.id)):null,plus:await plusStatus(user.id)};
+  return {account:{name:user.name,email:user.email},profile:p?{...ownProfile(p,await photoIds(user.id)),...await followCounts(user.id)}:null,plus:await plusStatus(user.id)};
 }
 
 /** Creates or updates the signed-in person's profile. The date of birth is set once, and must be 18+. */
@@ -338,7 +348,7 @@ async function visibleMember(userId:number,viewer:number){
     AND NOT EXISTS (SELECT 1 FROM meetup_blocks b WHERE (b.blocker_id=? AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=?))`,[userId,viewer,viewer]);
   return rows[0]??null;
 }
-/** Like or pass. A like is private: the other person only learns about it if they like you too, which makes a match. */
+/** Like or pass. A like (with an optional message) shows up in their message requests; a like back makes a match and opens the chat. A pass is never shown. */
 export async function swipe(request:Request){
   const {user}=await member(request);
   const body=await request.json().catch(()=>null) as {userId?:unknown;like?:unknown;note?:unknown}|null;
@@ -440,6 +450,7 @@ export async function unmatch(request:Request,matchId:number){
 async function blockUser(userId:number,other:number){
   await q('INSERT IGNORE INTO meetup_blocks (blocker_id,blocked_id) VALUES (?,?)',[userId,other]);
   await q('UPDATE meetup_matches SET ended_at=UTC_TIMESTAMP() WHERE user_a=LEAST(?,?) AND user_b=GREATEST(?,?) AND ended_at IS NULL',[userId,other,userId,other]);
+  await q('DELETE FROM meetup_follows WHERE (follower_id=? AND followed_id=?) OR (follower_id=? AND followed_id=?)',[userId,other,other,userId]);
 }
 /** Blocks someone: neither of you sees the other again, and any match ends. */
 export async function block(request:Request){
@@ -545,11 +556,14 @@ async function postsWhere(viewer:number,where:string,params:unknown[],limit:numb
   }
   return list;
 }
-/** Newest posts from members you can see (not paused, unless it's you), 20 at a time: ?before=<post id>. */
+/** Newest posts from members you can see (not paused, unless it's you), 20 at a time: ?before=<post id>.
+ *  ?following=1: only posts from people you follow, and your own. */
 export async function feed(request:Request){
   const {user}=await member(request);
-  const before=Math.max(0,Number(new URL(request.url).searchParams.get('before'))|0);
-  return {posts:await postsWhere(user.id,'(p.paused=0 OR p.user_id=?) AND (?=0 OR po.id<?)',[user.id,before,before],20)};
+  const url=new URL(request.url);
+  const before=Math.max(0,Number(url.searchParams.get('before'))|0), following=url.searchParams.get('following')==='1';
+  const followed=following?' AND (p.user_id=? OR EXISTS (SELECT 1 FROM meetup_follows f WHERE f.follower_id=? AND f.followed_id=p.user_id))':'';
+  return {posts:await postsWhere(user.id,'(p.paused=0 OR p.user_id=?) AND (?=0 OR po.id<?)'+followed,[user.id,before,before,...(following?[user.id,user.id]:[])],20)};
 }
 /** One member's posts, for their profile. */
 export async function personPosts(request:Request,personId:number){
@@ -599,6 +613,67 @@ export async function deletePost(request:Request,postId:number){
   const result=await q<ResultSetHeader>('UPDATE meetup_posts SET removed=1 WHERE id=? AND user_id=?',[postId,user.id]);
   if(!result.affectedRows)throw new MeetupError(404,'That post is already gone.');
   return {ok:true};
+}
+
+/* ---------- People, follows and message requests ---------- */
+async function followCounts(userId:number){
+  const [r]=await q<(RowDataPacket&{followers:number;following:number})[]>(`SELECT
+    (SELECT COUNT(*) FROM meetup_follows f JOIN meetup_profiles p ON p.user_id=f.follower_id WHERE f.followed_id=? AND p.banned=0) AS followers,
+    (SELECT COUNT(*) FROM meetup_follows f JOIN meetup_profiles p ON p.user_id=f.followed_id WHERE f.follower_id=? AND p.banned=0) AS following`,[userId,userId]);
+  return {followers:Number(r.followers),following:Number(r.following)};
+}
+/** Someone's profile page: their profile, follower counts, and where you stand with them. */
+export async function person(request:Request,personId:number){
+  const {user}=await member(request);
+  const p=personId===user.id?await profileRow(user.id):await visibleMember(personId,user.id);
+  if(!p)throw new MeetupError(404,'This person is no longer available.');
+  const [rel]=await q<(RowDataPacket&{following:number;liked:number;match_id:number|null})[]>(`SELECT
+    EXISTS(SELECT 1 FROM meetup_follows WHERE follower_id=? AND followed_id=?) AS following,
+    EXISTS(SELECT 1 FROM meetup_swipes WHERE from_id=? AND to_id=? AND liked=1) AS liked,
+    (SELECT id FROM meetup_matches WHERE user_a=LEAST(?,?) AND user_b=GREATEST(?,?) AND ended_at IS NULL) AS match_id`,
+    [user.id,personId,user.id,personId,user.id,personId,user.id,personId]);
+  return {person:publicProfile(p,await photoIds(personId),null),...await followCounts(personId),
+    isFollowing:!!Number(rel.following),liked:!!Number(rel.liked),matchId:rel.match_id?Number(rel.match_id):null,isMe:personId===user.id};
+}
+const MAX_FOLLOWING=5000;
+export async function follow(request:Request,personId:number){
+  const {user}=await member(request);
+  if(personId===user.id)throw new MeetupError(400,'You can’t follow yourself.');
+  if(!await visibleMember(personId,user.id))throw new MeetupError(404,'This person is no longer available.');
+  const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_follows WHERE follower_id=?',[user.id]);
+  if(Number(n)>=MAX_FOLLOWING)throw new MeetupError(400,`You can follow up to ${MAX_FOLLOWING} people.`);
+  await q('INSERT IGNORE INTO meetup_follows (follower_id,followed_id) VALUES (?,?)',[user.id,personId]);
+  return {isFollowing:true,...await followCounts(personId)};
+}
+export async function unfollow(request:Request,personId:number){
+  const {user}=await member(request);
+  await q('DELETE FROM meetup_follows WHERE follower_id=? AND followed_id=?',[user.id,personId]);
+  return {isFollowing:false,...await followCounts(personId)};
+}
+/** Your followers (?list=followers) or the people you follow (?list=following), newest first. */
+export async function followList(request:Request){
+  const {user}=await member(request);
+  const followers=new URL(request.url).searchParams.get('list')==='followers';
+  const [mine,theirs]=followers?['followed_id','follower_id']:['follower_id','followed_id'];
+  const rows=await q<ProfileRow[]>(`SELECT p.* FROM meetup_follows f JOIN meetup_profiles p ON p.user_id=f.${theirs}
+    WHERE f.${mine}=? AND ${visibleAuthor} ORDER BY f.created_at DESC LIMIT 500`,[user.id,user.id,user.id]);
+  const people=[];
+  for(const row of rows)people.push(publicProfile(row,await photoIds(row.user_id),null));
+  return {people};
+}
+/** Message requests: people who liked you (with the message they sent, if any) and are waiting for your answer.
+ *  Accepting is a like back, which opens the chat; declining is a pass, which they never see. */
+export async function likesYou(request:Request){
+  const {user}=await member(request);
+  const rows=await q<(ProfileRow&{note:string|null;liked_at:Date})[]>(`
+    SELECT p.*, s.note, s.created_at AS liked_at FROM meetup_swipes s JOIN meetup_profiles p ON p.user_id=s.from_id
+    WHERE s.to_id=? AND s.liked=1 AND ${visibleAuthor}
+      AND NOT EXISTS (SELECT 1 FROM meetup_swipes mine WHERE mine.from_id=? AND mine.to_id=s.from_id)
+      AND NOT EXISTS (SELECT 1 FROM meetup_matches m WHERE m.user_a=LEAST(?,s.from_id) AND m.user_b=GREATEST(?,s.from_id))
+    ORDER BY s.created_at DESC LIMIT 100`,[user.id,user.id,user.id,user.id,user.id,user.id]);
+  const likes=[];
+  for(const row of rows)likes.push({person:publicProfile(row,await photoIds(row.user_id),null),note:row.note||null,at:row.liked_at});
+  return {likes};
 }
 
 /* ---------- Veyra Meetup Plus ---------- */
