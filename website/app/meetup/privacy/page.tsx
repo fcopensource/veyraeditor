@@ -10,7 +10,7 @@ export const metadata:Metadata={
 
 export default function MeetupPrivacy(){
   return <><Nav/><main className="page-shell"><article className="legal">
-    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Privacy Policy</h1><p>Last updated 7 December 2026</p></div>
+    <div className="page-head"><span>LEGAL</span><h1>Veyra Meetup Privacy Policy</h1><p>Last updated 8 December 2026</p></div>
     <p>Veyra Meetup is a dating app for iPhone made by Veyra, a FlightCoders company. This policy explains what the app stores, who can see it and how you can delete it. We do not sell your data, we do not show ads, and we do not use your data to track you across other apps or websites.</p>
 
     <h2>What we store</h2>
@@ -18,7 +18,7 @@ export default function MeetupPrivacy(){
       <li><strong>Your Veyra account:</strong> your name, email address and a securely hashed password. Your email is never shown to other members.</li>
       <li><strong>Your profile:</strong> first name, date of birth, gender, who you&apos;d like to meet, your photos, and anything you choose to add (a bio, job, prompt answer, interests, city).</li>
       <li><strong>Your rough location</strong>, only if you allow it: rounded to about one kilometre and used only to work out an approximate distance. Your exact location is never stored.</li>
-      <li><strong>Your activity:</strong> who you liked or passed, your matches, your messages, your posts and post likes, and the people you blocked or reported.</li>
+      <li><strong>Your activity:</strong> who you liked or passed, your matches, your messages, your posts and post likes, who you follow, and the people you blocked or reported.</li>
       <li><strong>Veyra Meetup Plus:</strong> if you subscribe, the App Store transaction details we need to confirm it (product, transaction ID, expiry date). Payment is handled entirely by Apple: we never see your card or payment details.</li>
     </ul>
 
@@ -26,7 +26,8 @@ export default function MeetupPrivacy(){
     <ul>
       <li>Other members can see your profile: first name, <strong>age</strong> (not your date of birth), photos, the details you added and a rough distance (for example &ldquo;4 km away&rdquo;).</li>
       <li>Your posts can be seen by other members, with how many people liked them.</li>
-      <li><strong>Your likes are private.</strong> Someone learns that you liked them only if they like you too, which creates a match.</li>
+      <li><strong>Likes and message requests:</strong> when you like someone, they see your profile and any message you added in their message requests. If they accept, it’s a match and your chat opens. A pass is never shown to anyone.</li>
+      <li><strong>Follows:</strong> other members can see how many followers you have and how many people you follow. You can see the list of your own followers.</li>
       <li>Your messages are visible only to you and the person you matched with, and to our moderators when a member reports a conversation.</li>
       <li>People you block, and people who block you, can no longer see each other at all.</li>
     </ul>
