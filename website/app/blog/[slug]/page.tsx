@@ -48,6 +48,7 @@ export default async function BlogPost({params}:Params){
           {post.headings.length>2&&<nav className="post-toc" aria-label="In this article"><strong>IN THIS ARTICLE</strong>{post.headings.map(h=><a key={h.id} href={`#${h.id}`}>{h.text}</a>)}</nav>}
           <div className="post-body" dangerouslySetInnerHTML={{__html:post.html}}/>
         </div>
+        <p className="post-byline">Written by the <Link href="/about">Veyra team</Link>. We test the commands and code in our guides and update articles when tools change. Spotted a mistake? <Link href="/contact">Tell us</Link>.</p>
         <aside className="post-cta">
           <div><b>Try Veyra free</b><span>Windows, macOS and Linux · 7–11 MB · no telemetry</span></div>
           <Link className="primary" href="/download"><Download size={16}/>Download</Link>

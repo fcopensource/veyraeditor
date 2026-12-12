@@ -111,3 +111,6 @@ export const FAQ_GROUPS: { title: string; items: QA[] }[] = [
   ]},
 ];
 export const FAQ: QA[] = FAQ_GROUPS[0].items;
+/** Google AdSense publisher ID (also in public/ads.txt). */
+export const ADSENSE_CLIENT = "ca-pub-3893009337970738";
+export const CONTACT_EMAIL = "hire@flightcoders.com";
