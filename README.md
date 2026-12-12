@@ -10,7 +10,7 @@
 
 Veyra Studio is an open-source **code editor for Windows, macOS and Linux** built on **Monaco** (the editor inside VS Code)
 in a native **Rust + Tauri** app. Installers are **7–12 MB**, it starts fast, and Git, a real terminal, IntelliSense,
-a Python debugger, Live Server and Android Studio-style navigation are built in. No AI, no telemetry, no account.
+a Python debugger, Live Server and **Veyra Connect** (video calls, screen sharing and live code with your team) are built in. No telemetry, no AI of its own.
 
 [![Latest release](https://img.shields.io/github/v/release/fcopensource/veyraeditor?label=release&color=68F4D1)](https://github.com/fcopensource/veyraeditor/releases/latest)
 [![Release build](https://img.shields.io/github/actions/workflow/status/fcopensource/veyraeditor/release.yml?label=build)](https://github.com/fcopensource/veyraeditor/actions/workflows/release.yml)
@@ -25,7 +25,7 @@ a Python debugger, Live Server and Android Studio-style navigation are built in.
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=111827)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-**[⬇️ Download](#-download)** · [Website](https://veyraeditor.com) · [Veyra vs VS Code](#-veyra-vs-vs-code) · [What's new](#-whats-new-in-011) · [Features](#-features) · [Extensions](#-extensions-by-the-veyra-team) · [FAQ](#-faq) · [Build from source](#-build-from-source)
+**[⬇️ Download](#-download)** · [Website](https://veyraeditor.com) · [Veyra vs VS Code](#-veyra-vs-vs-code) · [What's new](#-whats-new-in-014) · [Veyra Connect](#-veyra-connect-meet-where-the-code-is) · [Features](#-features) · [Products](#-more-from-flightcoders) · [FAQ](#-faq) · [Build from source](#-build-from-source)
 
 </div>
 
@@ -44,6 +44,10 @@ a Python debugger, Live Server and Android Studio-style navigation are built in.
     <td width="50%" align="center"><img src="docs/screenshots/search-everywhere.png" alt="Search Everywhere in Veyra Studio, opened by tapping Shift twice" /><br/><sub><b>Search Everywhere</b>: tap Shift twice</sub></td>
     <td width="50%" align="center"><img src="docs/screenshots/extensions.png" alt="Veyra Studio's Extensions panel with Error Lens and other extensions built in" /><br/><sub><b>Extensions built in</b>: nothing to install</sub></td>
   </tr>
+  <tr>
+    <td width="50%" align="center"><img src="website/public/blog/veyra-connect-room.png" alt="A Veyra Connect room in Veyra Studio: a shared screen, three people on camera and a chat with highlighted code" /><br/><sub><b>Veyra Connect</b>: video, voice and screen sharing in the editor</sub></td>
+    <td width="50%" align="center"><img src="website/public/blog/claude-code-panel.png" alt="The optional Claude Code panel in Veyra Studio showing a proposed edit as a diff" /><br/><sub><b>Claude Code panel</b> (optional): every edit shown as a diff</sub></td>
+  </tr>
 </table>
 
 ## 💡 Why Veyra?
@@ -52,7 +56,8 @@ a Python debugger, Live Server and Android Studio-style navigation are built in.
 - **Lighter on memory.** One small Rust process and the web view built into your OS: no bundled Chromium, no Node.js runtime, no extension host.
 - **Small and quick.** Installers are 7–12 MB on Windows, macOS and Linux (`.deb`/`.rpm`). VS Code's are about 100 MB.
 - **Everything included.** Git, a real terminal, Live Server, a Python debugger and popular extensions work out of the box.
-- **Private.** No AI, no telemetry, no account needed. Your code never leaves your computer.
+- **Meet where the code is.** Veyra Connect puts video, voice, screen sharing, chat and live code with named cursors inside the editor. VS Code has no built-in calls.
+- **Private.** No telemetry and no AI of its own. The optional Claude Code panel uses your own Claude account and only sends what you ask it to.
 
 ---
 
@@ -68,7 +73,8 @@ Veyra is for developers who love VS Code's editor but not its weight.
 | **Editor** | Monaco, the same engine | Monaco |
 | **Shortcuts** | VS Code's, plus Android Studio's **Shift Shift** and **Ctrl+E** | VS Code's |
 | **Built in** | Git, terminal, Live Server, Error Lens, Todo Tree, Git Graph, path & npm IntelliSense | Git and terminal; the rest are extensions |
-| **AI** | None: a pure code editor | GitHub Copilot |
+| **Video calls & pair programming** | **Veyra Connect**: camera, voice, screen sharing, chat and live code, up to 50 people | None built in; the Live Share extension is in maintenance mode, with no voice or video |
+| **AI** | None of its own; an optional Claude Code panel uses your own Claude account | GitHub Copilot |
 | **Telemetry** | None | On by default |
 | **Price** | Free, MIT licensed | Free |
 
@@ -76,17 +82,37 @@ Veyra is for developers who love VS Code's editor but not its weight.
 
 ---
 
-## 🎉 What's new in 0.11
+## 🎉 What's new in 0.14
 
-- 🐦 **A hummingbird launch screen** and a friendlier Welcome page.
-- 📂 **Recent Projects** on the Welcome page: reopen any project in one click.
-- 🔍 **Search Everywhere**: tap **Shift** twice to search files and actions in one place.
-- 🕘 **Recent Files** with **Ctrl/⌘ + E**.
-- ✅ **A TODO window** listing every TODO, FIXME and HACK comment, grouped by file.
-- 🧩 **Popular extensions built in**: Error Lens, Auto Rename Tag, Path IntelliSense, npm IntelliSense, Todo Tree and Git Graph, with nothing to install.
-- 🔒 **A pure code editor**: all AI features were removed. Your code never leaves your computer.
+- 🎥 **Veyra Connect**: live rooms for coders, built in. Video and voice with a camera check before you join, screen sharing, chat with highlighted code, live code with named cursors, raised hands, recordings and host controls. Screen sharing is picture only, so there is no echo.
+- 🧘 **Zen mode** (Ctrl+K Z): everything but your code steps aside.
+- 🔍 **Editor zoom** (Ctrl/⌘ + = and -) and a live **Markdown preview** (Ctrl+Shift+V).
+- 🧹 **Tidy files on save**: trim trailing whitespace and insert a final newline (off until you turn them on).
+- 🍎 **Notarized Mac downloads**: the .dmg files are signed and notarized by Apple.
+- ✨ **Claude Code panel** (since 0.12.1, optional): chat with Claude Code beside your code; every edit is a diff you approve.
 
 Full notes in the [changelog](CHANGELOG.md).
+
+---
+
+## 🎥 Veyra Connect: meet where the code is
+
+Microsoft removed Live Share from Visual Studio in November 2026, and the VS Code extension is in maintenance mode. Veyra Connect is built into Veyra Studio instead:
+
+| | |
+| --- | --- |
+| **Video & voice** | A camera and microphone check before you join, a ring around whoever speaks, echo cancellation and noise suppression |
+| **Screen sharing** | Up to 1080p, picture only; anyone can watch full screen or save a screenshot |
+| **Live code** | Share the file you have open: everyone follows as you type, with a named cursor each. The host can let guests edit |
+| **Chat** | Markdown and highlighted code; right-click a selection → Send to Veyra Connect Chat |
+| **Host controls** | Lock the room, mute or remove someone, allow editing, end the room for everyone |
+| **Privacy** | Signed-in members only, single-room passes, encrypted connections (not end-to-end), recordings saved only on your computer |
+
+<p align="center">
+  <img src="website/public/blog/veyra-connect-live-code.png" alt="Veyra Connect live code: a shared file typed in by the host and a guest, with the People tab and host controls" width="900" />
+</p>
+
+More: [veyraeditor.com/connect](https://veyraeditor.com/connect) · [FaceSync, the camera side](https://veyraeditor.com/facesync) · [Live Share alternative](https://veyraeditor.com/live-share-alternative)
 
 ---
 
@@ -125,16 +151,76 @@ Full notes in the [changelog](CHANGELOG.md).
 | **Safe saving** | Atomic writes and protection against overwriting files changed elsewhere |
 | **Extensions** | Open VSX marketplace with icons, ratings and a page per extension; themes and snippets install directly |
 | **Customization** | A dark Islands theme inspired by Android Studio, a light theme, fonts, word wrap, minimap, resizable panels, split view |
+| **Veyra Connect** | Live rooms: camera and voice with a check before you join, a speaking ring, screen sharing up to 1080p, chat with highlighted code, live code with named cursors, raised hands, local recordings and host controls |
+| **Claude Code panel** | Optional: chat with Claude Code beside your code (Ctrl+Alt+C), with every edit shown as a diff and every command needing your OK |
+| **Focus & reading** | Zen mode (Ctrl+K Z), editor zoom (Ctrl/⌘ + = / -), and a live Markdown preview (Ctrl+Shift+V) |
 | **Updates** | Signed automatic updates on every platform |
 
 ---
 
-## 🧩 Extensions by the Veyra team
+## 🧩 More from FlightCoders
 
-The team behind Veyra (FlightCoders) also makes free extensions for VS Code, Cursor and VSCodium. Several are built into Veyra Studio.
+Veyra is made by **[FlightCoders](https://veyraeditor.com/flightcoders)**. We also publish free tools for VS Code, JetBrains IDEs, browsers and Windows: **24 VS Code extensions** (1,250+ installs) and **7 JetBrains plugins** (300+ downloads). The live counts below come straight from each marketplace.
 
-| Extension | What it does |
-| --- | --- |
+### VS Code, Cursor and VSCodium extensions
+
+[All on the VS Code Marketplace](https://marketplace.visualstudio.com/publishers/flightcoders) · [Open VSX](https://open-vsx.org/namespace/flightcoders) · [veyraeditor.com/extensions](https://veyraeditor.com/extensions)
+
+| Extension | What it does | Installs |
+| --- | --- | --- |
+| [**Veyra Live Server**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-live-server) | Live reload on save; CSS updates without a reload | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-live-server?label=&color=68F4D1) |
+| [**Pets Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-pets) | A cat, dog, fox, bunny or panda that lives in your editor | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-pets?label=&color=68F4D1) |
+| [**Error Lens Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-error-lens) | Errors and warnings at the end of their lines | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-error-lens?label=&color=68F4D1) |
+| [**Auto Rename Tag Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-auto-rename-tag) | Rename an HTML, JSX or XML tag and its pair follows | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-auto-rename-tag?label=&color=68F4D1) |
+| [**Veyra Container Studio**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-docker) | Docker containers, images, volumes and Compose | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-docker?label=&color=68F4D1) |
+| [**Veyra Query Lens**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-mongodb) | An index advisor for the MongoDB queries in your code | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-mongodb?label=&color=68F4D1) |
+| [**Veyra Document Viewer**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-document-viewer) | Open Word, PowerPoint and Excel files in VS Code | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-document-viewer?label=&color=68F4D1) |
+| [**CodeSnap Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-codesnap) | Turn code into beautiful images to share | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-codesnap?label=&color=68F4D1) |
+| [**Veyra API Client**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-api-client) | Send REST and GraphQL requests, organise collections | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-api-client?label=&color=68F4D1) |
+| [**Veyra npm IntelliSense**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-npm-intellisense) | Autocomplete npm packages, subpaths and Node built-ins | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-npm-intellisense?label=&color=68F4D1) |
+| [**Veyra Live Values**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-live-values) | See console.log values next to the line that printed them | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-live-values?label=&color=68F4D1) |
+| [**Todo Tree Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-todo-tree) | Every TODO, FIXME, BUG and HACK in one tree | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-todo-tree?label=&color=68F4D1) |
+| [**Veyra MCP Studio**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-mcp-studio) | Manage, test and inspect MCP servers for AI tools | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-mcp-studio?label=&color=68F4D1) |
+| [**Veyra Port Manager**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-port-manager) | See and free the ports your dev servers use | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-port-manager?label=&color=68F4D1) |
+| [**Code Garden Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-garden) | A garden that grows while you code | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-garden?label=&color=68F4D1) |
+| [**Git Graph Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-git-graph) | Your repository as a graph | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-git-graph?label=&color=68F4D1) |
+| [**Veyra Blast Radius**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-blast-radius) | See what your change can break before you commit | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-blast-radius?label=&color=68F4D1) |
+| [**Veyra Rewind**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-rewind) | Local history and time travel for every file | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-rewind?label=&color=68F4D1) |
+| [**Veyra Env**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-env) | Catch missing or leaked .env variables | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-env?label=&color=68F4D1) |
+| [**Veyra Code Guard**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-code-guard) | A security reviewer for code in any language | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-code-guard?label=&color=68F4D1) |
+| [**Veyra Wrapped**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-wrapped) | Your Git history as a story to share | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-wrapped?label=&color=68F4D1) |
+| [**Veyra Aura**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-aura) | Your coding aura: farm it, rank up, share it | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-aura?label=&color=68F4D1) |
+| [**Veyra Hotspots**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-hotspots) | A heat map of the files where bugs live | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-hotspots?label=&color=68F4D1) |
+| [**Project Manager Veyra**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-project-manager) | Switch between projects in a keystroke | ![installs](https://img.shields.io/visual-studio-marketplace/i/flightcoders.veyra-project-manager?label=&color=68F4D1) |
+
+### JetBrains plugins (IntelliJ IDEA, WebStorm, PyCharm, Android Studio and more)
+
+[All on JetBrains Marketplace](https://plugins.jetbrains.com/vendor/flightcoders) · [veyraeditor.com/jetbrains](https://veyraeditor.com/jetbrains)
+
+| Plugin | What it does | Downloads |
+| --- | --- | --- |
+| [**Veyra Neon Vice**](https://plugins.jetbrains.com/plugin/36364-veyra-neon-vice) | An 80s neon-night theme, with a daylight variant | ![downloads](https://img.shields.io/jetbrains/plugin/d/36364?label=&color=9673FF) |
+| [**Veyra Aurora**](https://plugins.jetbrains.com/plugin/36363-veyra-aurora) | The northern lights, as an IDE theme | ![downloads](https://img.shields.io/jetbrains/plugin/d/36363?label=&color=9673FF) |
+| [**Veyra Theme**](https://plugins.jetbrains.com/plugin/36164-veyra-theme) | Your IDE in coral, amber and violet (dark and light) | ![downloads](https://img.shields.io/jetbrains/plugin/d/36164?label=&color=9673FF) |
+| [**Device Lab Veyra**](https://plugins.jetbrains.com/plugin/36156-device-lab-veyra) | Test your Android app the way users really use it | ![downloads](https://img.shields.io/jetbrains/plugin/d/36156?label=&color=9673FF) |
+| [**Aura Veyra**](https://plugins.jetbrains.com/plugin/36361-aura-veyra) | Your coding aura, in JetBrains IDEs | ![downloads](https://img.shields.io/jetbrains/plugin/d/36361?label=&color=9673FF) |
+| [**Port Manager Veyra**](https://plugins.jetbrains.com/plugin/36142-port-manager-veyra) | "Port 3000 is already in use?" Not anymore | ![downloads](https://img.shields.io/jetbrains/plugin/d/36142?label=&color=9673FF) |
+| [**Hotspots Veyra**](https://plugins.jetbrains.com/plugin/36310-hotspots-veyra) | A living heat map of your codebase | ![downloads](https://img.shields.io/jetbrains/plugin/d/36310?label=&color=9673FF) |
+
+<p align="center">
+  <img src="website/public/aurora-jetbrains-hero.webp" alt="The Veyra Aurora theme in a JetBrains IDE" width="49%" />
+  <img src="website/public/neon-vice-jetbrains-hero.webp" alt="The Veyra Neon Vice theme in a JetBrains IDE" width="49%" />
+</p>
+
+### Apps and browser extensions
+
+| Product | What it is | Get it |
+| --- | --- | --- |
+| **Salesforce Studio** | Edit LWC, Apex and Aura in the browser, saved straight to your org | [Chrome](https://chromewebstore.google.com/detail/salesforce-studio/goeclmlgbldldpcdhddkdpkjpohghafn) · [Firefox](https://addons.mozilla.org/firefox/addon/salesforce-studio/) |
+| **Veyra PDF** | Edit, sign, merge and organise PDFs offline on Windows | [Microsoft Store](https://apps.microsoft.com/detail/XP89HQ4DMX824K) |
+| **BaazCyber Antivirus** | Real-time protection for Windows with a clean, fast interface | [veyraeditor.com/baazcyber](https://veyraeditor.com/baazcyber) |
+
+--- | --- |
 | [**Veyra Blast Radius**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-blast-radius) | See every file, page, route and test your change can break, and run only the affected tests |
 | [**Veyra Hotspots**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-hotspots) | A heat map of your codebase: find the complex, often-changed files where bugs live |
 | [**Veyra Rewind**](https://marketplace.visualstudio.com/items?itemName=flightcoders.veyra-rewind) | Local history and time travel for every file; find code you deleted |
@@ -187,7 +273,10 @@ No. Veyra uses Monaco, the editor component inside VS Code, in its own native ap
 Themes and snippets from Open VSX install directly, and the most popular extensions (ESLint, Prettier, Tailwind, Live Server, Error Lens, Todo Tree, Git Graph and more) are built in. Extensions that run their own code need an extension host, which is on the roadmap.
 
 **Does Veyra have AI?**
-No. Since version 0.11 Veyra is a pure code editor: your code never leaves your computer.
+Veyra has no AI of its own and no telemetry. Since 0.12.1 there is an **optional** Claude Code panel: it stays off until you open it, uses your own Claude account, and shows every edit as a diff for your OK.
+
+**Can I make video calls in Veyra?**
+Yes. Veyra Connect (0.14.1 and later) gives you rooms with video, voice, screen sharing, chat and live code, for up to 50 people. Everyone needs a free Veyra account. See [veyraeditor.com/connect](https://veyraeditor.com/connect).
 
 **Which languages does it support?**
 Syntax highlighting for 80+ languages, and full IntelliSense for JavaScript, TypeScript, HTML, CSS, Tailwind, Vue, Svelte and Python.
@@ -253,12 +342,16 @@ veyraeditor/
 │   ├── ExtensionsPanel.tsx  Marketplace and built-in tools   (lsp/: language clients)
 │   ├── DebugPanel.tsx       Run and Debug   (debug/: DAP client, breakpoints)
 │   ├── SourceControl.tsx    Git panel
-│   └── Terminal.tsx         xterm.js terminal sessions
+│   ├── Terminal.tsx         xterm.js terminal sessions
+│   ├── connect/             Veyra Connect: rooms, video tiles, chat, live code
+│   └── claude/              The Claude Code panel
 ├── src-tauri/src/           Rust backend
 │   ├── lib.rs               Filesystem, search, Git, terminal, menus
 │   ├── lsp.rs · dap.rs      Language servers and the Python debugger
 │   ├── live_server.rs       Live Server: static server, file watching, live reload
 │   ├── account.rs           Optional veyraeditor.com sign-in
+│   ├── connect.rs           Veyra Connect: room passes, recordings and screenshots
+│   ├── claude.rs            The optional Claude Code panel (runs the claude CLI)
 │   └── health.rs            Native health checks
 ├── extensions/              The Veyra team's VS Code extensions
 ├── website/                 veyraeditor.com (Next.js)
@@ -283,7 +376,7 @@ The Playwright suite drives the real UI against mocked native IPC: editing, savi
 
 ## 🔐 Privacy & security
 
-- **Local only:** no AI and no telemetry. File operations are scoped to the folder you open, and symbolic links that escape the workspace are rejected.
+- **Local first:** no telemetry and no AI of its own. The optional Claude Code panel and Veyra Connect only go online when you open them. File operations are scoped to the folder you open, and symbolic links that escape the workspace are rejected.
 - **Safe writes:** atomic saves; Veyra refuses to overwrite a file that changed on disk and keeps your edits.
 - **Signed updates:** every update is verified against the public key built into the app before it's installed.
 - **Terminal:** shells run with your normal user permissions. Only run commands you trust.
@@ -303,12 +396,15 @@ Found a security issue? See [veyraeditor.com/security](https://veyraeditor.com/s
 - [x] Python debugger: breakpoints, stepping, variables, watch, Debug Console
 - [x] Built-in Error Lens, Auto Rename Tag, Path & npm IntelliSense, Todo Tree, Git Graph, Live Server
 - [x] Windows, macOS and Linux installers with signed auto-updates, and the Microsoft Store
+- [x] Veyra Connect: video, voice, screen sharing, chat and live code
+- [x] Optional Claude Code panel, Zen mode, editor zoom and Markdown preview
+- [x] Signed and notarized macOS builds
 
 **Next**
 - [ ] Node.js / TypeScript debugging
 - [ ] Rust, Go and C/C++ language servers
 - [ ] More of the Veyra team's extensions built in
-- [ ] Code-signed Windows and notarized macOS builds
+- [ ] Code-signed Windows builds outside the Microsoft Store
 
 ---
 
