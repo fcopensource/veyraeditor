@@ -20,6 +20,13 @@ const config = {
   // The AI gateway reads its app profiles at runtime: ship them with the API routes.
   outputFileTracingIncludes: { "/api/v1/**": ["./content/ai-apps/**"] },
   // api.veyraeditor.com/v1/... (and veyraeditor.com/v1/...) is the AI gateway in app/api/v1.
+  // Posts merged into a fuller one keep working: old links and search results land on the merged post.
+  async redirects() {
+    return [
+      { source: "/blog/salesforce-studio-chrome-firefox", destination: "/blog/introducing-salesforce-studio", permanent: true },
+      { source: "/blog/why-veyra-is-10-mb", destination: "/blog/lightweight-vs-code-alternative-less-memory", permanent: true },
+    ];
+  },
   async rewrites() {
     return [{ source: "/v1/:path*", destination: "/api/v1/:path*" }];
   },

@@ -1,65 +1,258 @@
 ---
-title: Setting up TypeScript, ESLint and Prettier in Veyra
-description: Get full IntelliSense, lint errors as you type and format-on-save for JavaScript and TypeScript projects in Veyra, using the same language servers as VS Code.
+title: Setting up TypeScript, ESLint and Prettier: a complete guide for Veyra and VS Code
+description: Set up TypeScript, ESLint flat config with typescript-eslint, and Prettier: config files, npm scripts, format on save, CI and fixes for common errors.
 date: 2026-10-03
+updated: 2026-12-12
 category: Guides
-readingTime: 6
+readingTime: 9
+keywords: eslint flat config typescript, typescript-eslint setup, eslint prettier typescript, eslint.config.mjs, eslint-config-prettier flat, format on save, eslint github actions, veyra typescript
 ---
 
-Veyra highlights more than 80 languages out of the box. For JavaScript and TypeScript projects, three built-in tools take it all the way to the experience you know from VS Code: real type errors, your lint rules and consistent formatting.
+TypeScript catches type errors, ESLint catches bugs and risky patterns, and Prettier makes every file look the same.
+Together they're the standard toolkit for JavaScript and TypeScript projects. This guide sets all three up from
+scratch with current configuration formats, wires them into your editor and CI, and fixes the errors people hit most
+often.
+
+Each tool has one job:
+
+| Tool | Job |
+|---|---|
+| TypeScript (`tsc`) | Checks types |
+| ESLint with typescript-eslint | Finds bugs and enforces code rules |
+| Prettier | Formats code |
+
+Keeping those jobs separate is what makes the setup painless: ESLint doesn't argue about formatting, and Prettier
+doesn't try to find bugs.
 
 ## Before you start
 
-The web language tools run on **Node.js 18 or newer**. Check in a terminal:
+You need Node.js and a project with a `package.json`. Check Node.js:
 
 ```bash
 node --version
 ```
 
-If the command isn't found, install the LTS version from [nodejs.org](https://nodejs.org) and restart Veyra. On macOS and Linux, Veyra finds Node.js from Homebrew, nvm, Volta, fnm and asdf automatically, even when you start Veyra from the Dock.
+If it isn't found, install the LTS version from [nodejs.org](https://nodejs.org). For a new project, run
+`npm init -y` and then `npx tsc --init` to create a `tsconfig.json`.
 
-## TypeScript & JavaScript
+## 1. Install the packages
 
-Open **Extensions → Built-in web tools → TypeScript & JavaScript → Install**. Open any `.ts`, `.tsx`, `.js` or `.jsx` file and the server starts on its own.
+Install everything as development dependencies:
 
-You get:
+```bash
+npm install --save-dev eslint @eslint/js typescript typescript-eslint
+npm install --save-dev --save-exact prettier
+npm install --save-dev eslint-config-prettier
+```
 
-- **Errors as you type**, from your project's real `tsconfig.json` (red underlines and the Problems panel).
-- **Completions that understand your types**, including auto-imports.
-- **Hover documentation**, **go to definition** (F12) and **find references**.
-- **Rename across files** (F2) and **quick fixes**, such as adding a missing import.
+Prettier's docs recommend `--save-exact`, because even a patch release can change formatting slightly, and you want
+everyone on the team (and CI) to produce the same output.
 
-Run `npm install` in your project first, so type definitions in `node_modules` (React, Node.js, your libraries) are available.
+## 2. Create the ESLint config
 
-## ESLint
+ESLint now uses **flat config**: a single `eslint.config.js`, `eslint.config.mjs` or `eslint.config.cjs` in the project
+root. The older `.eslintrc` files are the legacy format. Use the `.mjs` extension so `import` works whether or not your
+`package.json` has `"type": "module"`.
 
-Install **ESLint** from the same list. It uses your project's own ESLint version and configuration, flat config (`eslint.config.js`) or classic (`.eslintrc`), and shows problems as you type. Lightbulb quick fixes can fix a single problem or every auto-fixable problem in the file.
+Create `eslint.config.mjs`:
 
-If ESLint shows nothing, check that the project has ESLint installed (`npm install --save-dev eslint`) and a config file. The tool's page in Extensions shows its status and the server's last error message.
+```js
+// @ts-check
+import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import eslintConfigPrettier from 'eslint-config-prettier/flat';
 
-## Prettier
+export default defineConfig([
+  globalIgnores(['dist/', 'build/', 'coverage/']),
+  {
+    files: ['**/*.{js,mjs,cjs,ts,mts,cts}'],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+  },
+  eslintConfigPrettier,
+]);
+```
 
-Install **Prettier**, then format with **Shift+Alt+F** (**⇧⌥F** on macOS), or turn on **Settings → Files → Format on save**.
+What each part does:
 
-Veyra prefers **your project's Prettier** (from `node_modules`) so its version and `.prettierrc` settings apply exactly, and falls back to its own copy for projects that don't have Prettier.
+- `defineConfig` is a helper built into current ESLint versions. It gives you type checking in the editor and lets
+  you use `extends` inside a config object.
+- `globalIgnores` lists folders ESLint should never look at, such as build output. It replaces `.eslintignore`.
+- `js.configs.recommended` is ESLint's own recommended rules; `tseslint.configs.recommended` adds the TypeScript
+  parser and typescript-eslint's recommended rules.
+- `eslintConfigPrettier` turns **off** every rule that would conflict with Prettier. It must come **last**, so it
+  can override the configs before it. Import it from `eslint-config-prettier/flat`.
 
-## Tailwind CSS, Emmet, Svelte and Vue
+You may also see `tseslint.config(...)` in older guides and projects. It does the same job and still works, but the
+typescript-eslint docs now show `defineConfig` from `eslint/config`.
 
-- **Tailwind CSS IntelliSense**: class name completion, a preview of the generated CSS on hover, colour swatches and linting.
-- **Emmet**: type `ul>li*3` or `div.card` and expand it into markup.
-- **Svelte** and **Vue (beta)**: language support for components.
+### Optional: rules that use type information
 
-## How it works (and why it's safe)
+typescript-eslint can also run rules that ask TypeScript about types, such as catching a promise you forgot to
+`await`. They're slower but catch real bugs. Add a block for your TypeScript files:
 
-Each tool is a pinned version of the language server the matching VS Code extension uses, installed with npm into Veyra's own app folder, **never into your project**. Since version 0.6.1, installs run **without any package install scripts**, and every release checks these exact packages for known security advisories before it ships.
+```js
+  {
+    files: ['**/*.{ts,mts,cts}'],
+    extends: [tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+```
 
-## Troubleshooting
+Put it before `eslintConfigPrettier`. `projectService` tells the parser to find the `tsconfig.json` for each file
+automatically. For stricter checks, use `strictTypeChecked` instead of `recommendedTypeChecked`.
 
-| Symptom | Fix |
+### Node.js or browser globals
+
+`js.configs.recommended` includes `no-undef`, which flags names like `process` or `window` in `.js` files unless
+ESLint knows they exist. Install the `globals` package and declare the environment:
+
+```bash
+npm install --save-dev globals
+```
+
+```js
+import globals from 'globals';
+
+// inside the config object for your files:
+languageOptions: { globals: { ...globals.node, ...globals.browser } },
+```
+
+TypeScript already knows these names, so typescript-eslint turns `no-undef` off for TypeScript files.
+
+## 3. Configure Prettier
+
+Create an empty `.prettierrc` so editors know the project uses Prettier, plus a `.prettierignore`:
+
+```bash
+node --eval "fs.writeFileSync('.prettierrc','{}\n')"
+node --eval "fs.writeFileSync('.prettierignore','# Ignore artifacts:\nbuild\ncoverage\n')"
+```
+
+`{}` means Prettier's defaults, which is a fine place to start. If you want changes, add a few options:
+
+```json
+{
+  "singleQuote": true,
+  "printWidth": 100
+}
+```
+
+Prettier also skips files listed in `.gitignore`, and it never formats `node_modules`.
+
+## 4. Add npm scripts
+
+Add these to `package.json`:
+
+```json
+{
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "typecheck": "tsc --noEmit"
+  }
+}
+```
+
+Then:
+
+1. `npm run format` formats the whole project once. Commit that as its own change, so formatting doesn't hide real
+   changes in later reviews.
+2. `npm run lint` reports problems; `npm run lint:fix` fixes the ones ESLint can fix safely.
+3. `npm run typecheck` runs the TypeScript compiler without writing any files. ESLint doesn't report type errors, so
+   you need this step too.
+
+## 5. Format and lint in your editor
+
+### In Veyra
+
+Veyra comes with built-in web tools that use the same language servers as VS Code. Open **Extensions → Built-in
+web tools** and install:
+
+- **TypeScript & JavaScript**: errors as you type from your real `tsconfig.json`, completions with auto-imports,
+  go to definition (<kbd>F12</kbd>), rename across files (<kbd>F2</kbd>) and quick fixes.
+- **ESLint**: uses your project's own ESLint version and config (flat or classic), shows problems as you type, and
+  offers lightbulb fixes for one problem or every fixable problem in the file.
+- **Prettier**: format with <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> (<kbd>⇧</kbd><kbd>⌥</kbd><kbd>F</kbd> on
+  macOS), or turn on **Settings → Files → Format on save**. Veyra prefers your project's Prettier from
+  `node_modules`, so its version and `.prettierrc` apply exactly.
+
+These tools need Node.js 18 or newer. On macOS and Linux, Veyra finds Node.js from Homebrew, nvm, Volta, fnm and
+asdf, even when you start it from the Dock. Each tool is installed into Veyra's own app folder, never into your
+project, and installs run without package install scripts.
+
+### In VS Code
+
+Install the **ESLint** (`dbaeumer.vscode-eslint`) and **Prettier - Code formatter** (`esbenp.prettier-vscode`)
+extensions, then add this to `.vscode/settings.json`:
+
+```json
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  }
+}
+```
+
+Every save now formats the file with Prettier and applies ESLint's automatic fixes. Committing this file keeps the
+whole team on the same behaviour.
+
+## 6. Check everything in CI
+
+Run the same checks on every pull request, so nothing unformatted or broken reaches `main`. Create
+`.github/workflows/lint.yml`:
+
+```yaml
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+```
+
+`npm ci` installs exactly what's in `package-lock.json`, so CI uses the same tool versions as your machine. If
+any step fails, the job fails and the pull request shows a red check.
+
+## Common errors and how to fix them
+
+| Problem | Fix |
 |---|---|
-| "Node.js was not found" | Install Node.js 18+ and restart Veyra |
-| A tool says "Failed to start" | Open the tool's page in Extensions to see the error, then click **Restart** |
-| No types from libraries | Run `npm install` in the project |
-| Formatting ignores your settings | Make sure `.prettierrc` is in the project root and Prettier is installed there |
+| ESLint says it couldn't find an `eslint.config` file | Put `eslint.config.mjs` in the folder you run ESLint from, usually the project root |
+| `Cannot use import statement outside a module` | Rename `eslint.config.js` to `eslint.config.mjs`, or add `"type": "module"` to `package.json` |
+| `'process' is not defined` (`no-undef`) | Add `globals.node` (or `globals.browser`) as shown above |
+| A file "was not found by the project service" | Typed linting only covers files your `tsconfig.json` includes. Add the file to `include`, or limit the typed block's `files` |
+| ESLint and Prettier fight, and the file changes on every save | Make sure `eslintConfigPrettier` is the last entry, then run `npx eslint-config-prettier src/index.ts` to list conflicting rules |
+| Formatting ignores `.prettierrc` | Keep it in the project root, and install Prettier in the project so the editor uses that version |
+| ESLint is slow | Add build output to `globalIgnores`, and use typed rules only for TypeScript files |
+| No types from libraries | Run `npm install` so type definitions in `node_modules` are available |
 
-Still stuck? [Open an issue](https://github.com/fcopensource/veyraeditor/issues) with your Veyra version and the tool's error message.
+In Veyra, a tool that says "Failed to start" shows its last error on its page in Extensions, with a **Restart**
+button. In VS Code, open **View → Output** and pick **ESLint** or **Prettier** from the dropdown to see what went
+wrong.
+
+Still stuck? [Open an issue](https://github.com/fcopensource/veyraeditor/issues) with your Veyra version and the
+tool's error message.
