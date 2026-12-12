@@ -1,15 +1,16 @@
 import type {Metadata} from 'next';
 import {OG_IMAGE,jsonLd,type QA} from '@/lib/site';
+import Image from 'next/image';
 import Link from 'next/link';
-import {Check,Feather,Keyboard,LockKeyhole,Sparkles} from 'lucide-react';
+import {Check,Feather,Keyboard,Sparkles,Video} from 'lucide-react';
 import {ClosingCTA,ContentPage} from '@/components/ContentPage';
 
 export const metadata:Metadata={
-  title:'Lightweight VS Code Alternative That Uses Less Memory',
-  description:'Veyra Studio is a free, lightweight VS Code alternative: the same Monaco editor and shortcuts in a native Rust app that uses less memory. Compare it here.',
+  title:'Lightweight VS Code Alternative With Built-In Video Calls',
+  description:'Veyra Studio is a free VS Code alternative: the same Monaco editor and shortcuts, less memory, and built-in video calls with live code. Compare it here.',
   alternates:{canonical:'/vs-code-alternative'},
   openGraph:{images:[OG_IMAGE],url:'/vs-code-alternative',title:'Veyra: the lightweight VS Code alternative'},
-  keywords:['VS Code alternative','lightweight VS Code alternative','VS Code alternative low memory','VS Code uses too much memory','code editor that uses less RAM','low memory code editor','lightweight code editor','Cursor alternative','code editor without AI','Veyra'],
+  keywords:['VS Code alternative with video call','Visual Studio alternative','Live Share alternative','code editor with video call','pair programming editor','VS Code alternative','lightweight VS Code alternative','VS Code alternative low memory','VS Code uses too much memory','code editor that uses less RAM','low memory code editor','lightweight code editor','Cursor alternative','code editor without AI','Veyra'],
 };
 
 const FAQ:QA[]=[
@@ -18,6 +19,8 @@ const FAQ:QA[]=[
   {q:'Why does VS Code use so much RAM?',a:'VS Code runs on Electron, so every window brings a Chromium browser engine and a Node.js runtime, and extensions run in a separate extension host process. Each language server you install adds more. That flexibility costs memory, which is why lighter editors like Veyra exist.'},
   {q:'Can I use my VS Code shortcuts and themes in Veyra?',a:'Your shortcuts already work, because Veyra uses the same editor engine and key bindings (Ctrl+P, Ctrl+Shift+P, Ctrl+B and more). You can install themes and snippets from Open VSX inside Veyra.'},
   {q:'Can Veyra run VS Code extensions?',a:'Not yet. Veyra installs themes and snippets from Open VSX and has the most popular language tools built in. Extensions that run their own code need an extension host, which is on the roadmap.'},
+  {q:'Can I make video calls and pair program in Veyra?',a:'Yes. Veyra Connect is built in: start a room, see and hear your team, share your screen, chat with highlighted code and edit the same file with a named cursor for each person. VS Code has no built-in video calls, and its Live Share extension is in maintenance mode.'},
+  {q:'Is Veyra a Visual Studio alternative?',a:'For web development, scripting and code reviews, yes: Veyra is much smaller and adds video calls and live code. For large .NET or C++ solutions, keep Visual Studio for building and debugging, and open the same folder in Veyra when you want to review code together. Live Share was removed from Visual Studio in version 18.12 (November 2026).'},
   {q:'Is Veyra free?',a:'Yes. Veyra is free and open source (MIT) for Windows, macOS and Linux. There are no paid plans and no AI subscription.'},
 ];
 
@@ -32,6 +35,7 @@ const ROWS:[string,string,string,string][]=[
   ['Search Everywhere (Shift Shift)','Yes','No','No'],
   ['TypeScript, ESLint, Prettier, Tailwind','Built in, one click','Built in / extensions','Built in / extensions'],
   ['Git and terminal','Built in','Built in','Built in'],
+  ['Video calls and pair programming','Built in: camera, voice, screen sharing, chat and live code (Veyra Connect)','Live Share extension for co-editing; in maintenance mode, no voice or video','No built-in calls'],
   ['Extension marketplace','Open VSX themes & snippets; extension host planned','Full VS Code Marketplace','Most VS Code extensions'],
   ['Debugger','Python built in; Node.js next','Yes','Yes'],
 ];
@@ -39,15 +43,30 @@ const ROWS:[string,string,string,string][]=[
 export default function Compare(){
   const faq={'@context':'https://schema.org','@type':'FAQPage',mainEntity:FAQ.map(item=>({'@type':'Question',name:item.q,acceptedAnswer:{'@type':'Answer',text:item.a}}))};
   return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(faq)}}/><ContentPage path="/vs-code-alternative" crumb="VS Code alternative" kicker="COMPARE" title="The lightweight VS Code alternative."
-    intro="Veyra keeps what developers love about VS Code (the Monaco editor, familiar shortcuts, real IntelliSense) in a native Rust app that's a tenth of the size and lighter on memory, with no AI and no tracking.">
+    intro="Veyra keeps what developers love about VS Code (the Monaco editor, familiar shortcuts, real IntelliSense) in a native Rust app that's a tenth of the size and lighter on memory, with no AI and no tracking. And unlike VS Code, it has video calls and live code built in.">
 
     <section className="content-section">
       <div className="cards four">
         <article className="card"><Feather/><h3>Light on memory</h3><p>No bundled browser and no extension host. Veyra uses your system&apos;s web view and a small Rust backend, at a tenth of the download size.</p></article>
         <article className="card"><Keyboard/><h3>Feels familiar</h3><p>Same editor engine, same shortcuts, same command palette. No relearning.</p></article>
-        <article className="card"><Sparkles/><h3>No AI, no tracking</h3><p>Veyra is a pure code editor. Nothing is sent to an AI service or analytics server, and there is no subscription.</p></article>
-        <article className="card"><LockKeyhole/><h3>Private by design</h3><p>No telemetry. Code is only sent where you send it, and you see exactly what.</p></article>
+        <article className="card"><Sparkles/><h3>No AI, no tracking</h3><p>A pure code editor with no telemetry. Nothing is sent to an AI service or analytics server, and there is no subscription.</p></article>
+        <article className="card"><Video/><h3>Video calls built in</h3><p>See and hear your team, share your screen and edit the same file, inside the editor. VS Code has no built-in calls.</p></article>
       </div>
+    </section>
+
+    <section className="content-section split">
+      <div>
+        <span className="kicker">ONLY IN VEYRA, NOT IN VS CODE</span>
+        <h2>Meet your team inside the editor.</h2>
+        <p>VS Code has no built-in video calls, and Microsoft has put Live Share in maintenance mode and removed it from Visual Studio. Veyra Studio has <Link href="/connect">Veyra Connect</Link> built in: camera video with <Link href="/facesync">FaceSync</Link>, voice, screen sharing, chat that highlights code, and a shared file everyone can edit, each with a named cursor.</p>
+        <ul>
+          <li><Check/><span>Up to 50 people per room, free with a Veyra account</span></li>
+          <li><Check/><span>Recordings saved on your own computer</span></li>
+          <li><Check/><span>Host controls: lock, mute, remove, allow editing</span></li>
+        </ul>
+        <Link className="card-link" href="/live-share-alternative">Compare Veyra Connect with Live Share →</Link>
+      </div>
+      <Link href="/connect" aria-label="See Veyra Connect"><Image className="cx-side-shot" src="/blog/veyra-connect-room.png" width={1360} height={850} alt="A Veyra Connect room: a shared screen, three people on camera and a chat with highlighted code" style={{width:'100%',height:'auto',borderRadius:14,border:'1px solid #ffffff1a'}}/></Link>
     </section>
 
     <section className="content-section">

@@ -170,7 +170,7 @@ export default function ConnectPage(){
       <section className="content-section">
         <header><span>FAQ</span><h2>Questions</h2></header>
         <div className="cx-faq">{FAQ.map(item=><details key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>)}</div>
-        <p className="cx-more"><BookOpen size={14}/>See it in action in the <Link href="/blog/veyra-connect-live-rooms">launch post</Link>.</p>
+        <p className="cx-more"><BookOpen size={14}/>See it in action in the <Link href="/blog/veyra-connect-live-rooms">launch post</Link>, or compare it with <Link href="/live-share-alternative">Live Share</Link>.</p>
       </section>
 
       <ClosingCTA title="Bring your team into your editor." copy={`Veyra Connect is built into Veyra Studio ${SINCE} and later: free for Windows, macOS and Linux.`}/>
