@@ -29,7 +29,7 @@ Around the editor, Veyra builds in the tools you reach for every day:
 
 A typical Veyra installer is **7 to 11 MB**. Electron-based editors ship a full copy of Chromium with every install, so they usually weigh around ten times as much. Veyra pairs a **Rust** core with the web view your operating system already has, through the Tauri framework.
 
-That choice shows up every day: Veyra downloads in seconds, opens quickly and uses less memory. We wrote more about the trade-offs in [Why Veyra is 10 MB](/blog/why-veyra-is-10-mb).
+That choice shows up every day: Veyra downloads in seconds, opens quickly and uses less memory. We wrote more about the architecture and its trade-offs in [VS Code using too much memory? A lightweight VS Code alternative](/blog/lightweight-vs-code-alternative-less-memory).
 
 ## AI that stays in its lane
 
