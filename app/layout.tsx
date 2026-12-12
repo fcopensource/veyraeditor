@@ -8,7 +8,8 @@ import './site.css';
 import './content.css';
 import './account.css';
 import {latestRelease} from '@/lib/releases';
-import {ALT_NAMES,DESCRIPTION,KEYWORDS,MS_STORE_URL,PRODUCT_NAME,SAME_AS,SITE_NAME,SITE_URL,TAGLINE,absolute,jsonLd} from '@/lib/site';
+import {AdSense} from '@/components/AdSense';
+import {ADSENSE_CLIENT,ALT_NAMES,DESCRIPTION,KEYWORDS,MS_STORE_URL,PRODUCT_NAME,SAME_AS,SITE_NAME,SITE_URL,TAGLINE,absolute,jsonLd} from '@/lib/site';
 
 // Self-hosted fonts: no render-blocking request to Google Fonts, and no layout shift while they load.
 const sans=Manrope({subsets:['latin'],variable:'--font-sans',display:'swap'});
@@ -28,7 +29,7 @@ export const metadata:Metadata={
   robots:{index:true,follow:true,googleBot:{index:true,follow:true,'max-image-preview':'large','max-snippet':-1,'max-video-preview':-1}},
   verification:{
     google:process.env.GOOGLE_SITE_VERIFICATION||undefined,
-    other:process.env.BING_SITE_VERIFICATION?{'msvalidate.01':process.env.BING_SITE_VERIFICATION}:undefined,
+    other:{'google-adsense-account':ADSENSE_CLIENT,...(process.env.BING_SITE_VERIFICATION?{'msvalidate.01':process.env.BING_SITE_VERIFICATION}:{})},
   },
   formatDetection:{telephone:false},
 };
@@ -55,6 +56,7 @@ export default async function RootLayout({children}:{children:React.ReactNode}){
     <body>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(graph)}}/>
       {children}
+      <AdSense/>
     </body>
   </html>;
 }

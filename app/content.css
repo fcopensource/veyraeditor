@@ -172,6 +172,8 @@ a.card:hover{transform:translateY(-3px)}
 .post-body table{width:100%;margin:0 0 24px;border-collapse:collapse;font-size:15px}
 .post-body th,.post-body td{padding:10px 12px;border-bottom:1px solid #ffffff10;text-align:left;vertical-align:top}
 .post-body th{color:#dce5ea;font-size:13px;background:#0e131c}
+.post-byline{max-width:760px;margin:40px auto 0;padding-top:18px;border-top:1px solid var(--line);color:var(--muted,#9aa4b2);font-size:14px;line-height:1.6}
+.post-byline a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .post-cta{display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:760px;margin:48px auto 0;padding:22px 26px;border:1px solid var(--line);border-radius:18px;background:radial-gradient(circle at 0 0,#68f4d114,transparent 50%),#0b1018}
 .post-cta div{display:grid;gap:4px}
 .post-cta b{font-size:17px}
