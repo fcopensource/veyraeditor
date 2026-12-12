@@ -5,7 +5,7 @@
 //
 // Settings (environment variables):
 //   NEWS_POSTS   how many posts to write this run, 1-5 (default 2)
-//   NEWS_MODEL   Claude model (default claude-opus-5-5)
+//   NEWS_MODEL   Claude model (default claude-haiku-5-5, the cheapest; claude-sonnet-5-5 writes better for more)
 //   BLOG_DIR     where posts live (default website/content/blog)
 // Writes news-summary.md (a summary for the pull request / job page) and prints the new files.
 
@@ -16,7 +16,9 @@ import {pathToFileURL} from 'node:url';
 
 const BLOG_DIR=path.resolve(process.env.BLOG_DIR||'website/content/blog');
 const COUNT=Math.min(5,Math.max(1,Number.parseInt(process.env.NEWS_POSTS||'2',10)||2));
-const MODEL=process.env.NEWS_MODEL||'claude-opus-5-5';
+const MODEL=process.env.NEWS_MODEL||'claude-haiku-5-5';
+// Server-side refusal fallbacks exist for the larger models only (not Haiku).
+const FALLBACK=/^claude-(opus|sonnet|fable)-/.test(MODEL)?{betas:['server-side-fallback-2026-07-01'],fallbacks:'default'}:{};
 const TODAY=new Date().toISOString().slice(0,10);
 const SUMMARY_FILE=path.resolve('news-summary.md');
 
@@ -62,9 +64,8 @@ async function ask(prompt,tools,maxTokens=32000){
       max_tokens:maxTokens,
       system:SYSTEM,
       thinking:{type:'adaptive'},
-      output_config:{effort:'high'},
-      betas:['server-side-fallback-2026-07-01'],
-      fallbacks:'default',
+      output_config:{effort:'medium'},
+      ...FALLBACK,
       tools,
       messages,
     });
@@ -81,7 +82,7 @@ async function ask(prompt,tools,maxTokens=32000){
 }
 
 const webSearch=maxUses=>({type:'web_search_20260318',name:'web_search',max_uses:maxUses});
-const webFetch=maxUses=>({type:'web_fetch_20260318',name:'web_fetch',max_uses:maxUses,max_content_tokens:30000});
+const webFetch=maxUses=>({type:'web_fetch_20260318',name:'web_fetch',max_uses:maxUses,max_content_tokens:8000});
 
 // ---------- 1. Pick the stories ----------
 
@@ -90,7 +91,7 @@ async function pickStories(posts){
     .map(post=>`- ${post.date} ${post.title}`).join('\n');
   const prompt=`Today is ${TODAY}. Find the most important news for software developers from the last 7 days.
 
-Look at these areas (search widely, then open the official pages):
+Look at these areas (use few, well-aimed searches, then open only the official pages you need):
 1. AI: new or updated models (Anthropic, OpenAI, Google DeepMind, Meta, Mistral, xAI, DeepSeek, Qwen, open-weight models),
    AI agents and agent frameworks, AI coding tools and APIs.
 2. Developer tools: VS Code and other editors/IDEs, GitHub and Copilot, JetBrains, Node.js, Python, TypeScript, Rust, Go,
@@ -105,7 +106,7 @@ with web_fetch, and must be from the last 7 days. Prefer a mix of AI and develop
 Answer with only a JSON object between <stories> and </stories>, in this shape:
 <stories>{"stories":[{"headline":"short factual headline","summary":"two sentences on what happened",
 "official_urls":["https://..."],"other_urls":["https://..."],"date":"YYYY-MM-DD of the announcement"}]}</stories>`;
-  const text=await ask(prompt,[webSearch(15),webFetch(12)]);
+  const text=await ask(prompt,[webSearch(6),webFetch(6)]);
   const match=text.match(/<stories>([\s\S]*?)<\/stories>/);
   if(!match)throw new Error('No <stories> block in the answer');
   const data=JSON.parse(match[1].trim().replace(/^```(json)?|```$/g,''));
@@ -148,7 +149,7 @@ Body (700-1,200 words):
 - You may link to an existing article on this site only with these slugs, as /blog/<slug>: ${slugs}
 
 Return only the finished article between <article> and </article>.`;
-  const text=await ask(prompt,[webFetch(8),webSearch(5)]);
+  const text=await ask(prompt,[webFetch(4),webSearch(1)]);
   const match=text.match(/<article>([\s\S]*?)<\/article>/);
   if(!match)throw new Error('No <article> block in the answer');
   return match[1].trim().replace(/^```(markdown|md)?\n|\n```$/g,'').trim()+'\n';

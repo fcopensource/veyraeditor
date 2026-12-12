@@ -7,7 +7,7 @@
 #   2. Optional repository variables (Settings → Secrets and variables → Actions → Variables):
 #        NEWS_POSTS_PER_DAY  how many posts per run, 1-5 (default 2)
 #        NEWS_MODE           "publish" = straight to the live site (default), "review" = open a pull request instead
-#        NEWS_MODEL          Claude model (default claude-opus-5-5)
+#        NEWS_MODEL          Claude model (default claude-haiku-5-5, a few cents a post; claude-sonnet-5-5 writes better for more)
 #   3. For review mode: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 # Runs every day at 07:00 India time, or any time from Actions → Daily Tech News → Run workflow.
 name: Daily Tech News
@@ -42,7 +42,7 @@ jobs:
     env:
       NEWS_POSTS: ${{ github.event.inputs.posts || vars.NEWS_POSTS_PER_DAY || '2' }}
       NEWS_MODE: ${{ github.event.inputs.mode || vars.NEWS_MODE || 'publish' }}
-      NEWS_MODEL: ${{ vars.NEWS_MODEL || 'claude-opus-5-5' }}
+      NEWS_MODEL: ${{ vars.NEWS_MODEL || 'claude-haiku-5-5' }}
     steps:
       - uses: actions/checkout@v4
         with:
