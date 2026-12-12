@@ -10,7 +10,7 @@ export function ScrollBird() {
     const el = bird.current;
     if (!el) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let y = 0, x = 0, tilt = 0, lastScroll = window.scrollY, frame = 0, settle = 0;
+    let y = 0, x = 0, tilt = 0, lastScroll = window.scrollY, frame = 0, settle = 0, rest = 0;
     const target = () => {
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const progress = Math.min(1, Math.max(0, window.scrollY / max));
@@ -36,13 +36,14 @@ export function ScrollBird() {
     };
     const run = () => { if (!frame) frame = requestAnimationFrame(place); };
     // Fly while scrolling, then one last glide after scrolling stops (the tilt eases back to level), then rest.
-    const wake = () => { run(); clearTimeout(settle); settle = window.setTimeout(run, 150); };
+    // The wings flap only while the bird is flying, so a still page costs no repaints.
+    const wake = () => { run(); clearTimeout(settle); settle = window.setTimeout(run, 150); el.classList.add("flying"); clearTimeout(rest); rest = window.setTimeout(() => el.classList.remove("flying"), 1600); };
     const first = target(); y = first.y; x = first.x;
     el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     el.classList.add("ready");
     window.addEventListener("scroll", wake, { passive: true });
     window.addEventListener("resize", wake);
-    return () => { cancelAnimationFrame(frame); clearTimeout(settle); window.removeEventListener("scroll", wake); window.removeEventListener("resize", wake); };
+    return () => { cancelAnimationFrame(frame); clearTimeout(settle); clearTimeout(rest); window.removeEventListener("scroll", wake); window.removeEventListener("resize", wake); };
   }, []);
 
   return <div className="scroll-bird" ref={bird} aria-hidden="true">

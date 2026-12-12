@@ -77,7 +77,7 @@ export default async function AuraPage(){
         <p className="live-micro"><Installs id={EXT.id}/>{EXT.id} · v{EXT.version} · Free · MIT · Windows, macOS, Linux</p>
       </section>
 
-      <section className="pm-shot"><img src="/aura-card.png" alt="An aura card: My code aura 1,150, Locked In, Do not disturb. Seriously., a 7-day streak, +590 this week, and a glowing ring" width={1200} height={630}/></section>
+      <section className="pm-shot"><img src="/aura-card.webp" loading="lazy" decoding="async" alt="An aura card: My code aura 1,150, Locked In, Do not disturb. Seriously., a 7-day streak, +590 this week, and a glowing ring" width={1200} height={630}/></section>
 
       <section className="content-section">
         <header><span>FEATURES</span><h2>Main character energy, for your code.</h2></header>
@@ -94,7 +94,7 @@ export default async function AuraPage(){
         <header><span>THE AURA PANEL</span><h2>Your rank, your week, every move.</h2></header>
         <p className="live-note">Click the ✨ in the status bar: your aura in a glowing ring, progress to the next rank, your streak, the week as a chart, your best moves, and the full rank ladder.</p>
       </section>
-      <section className="pm-shot"><img src="/aura-panel.png" alt="The Aura panel: 1,150 aura in a glowing ring, the Locked In rank with progress to Sigma, a 7-day streak, the week as a bar chart, best moves, a feed of every move and the rank ladder" width={1280} height={1500} loading="lazy"/></section>
+      <section className="pm-shot"><img src="/aura-panel.webp" decoding="async" alt="The Aura panel: 1,150 aura in a glowing ring, the Locked In rank with progress to Sigma, a 7-day streak, the week as a bar chart, best moves, a feed of every move and the rank ladder" width={1280} height={1500} loading="lazy"/></section>
 
       <section className="content-section split" id="install">
         <div>

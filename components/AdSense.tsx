@@ -11,6 +11,6 @@ const NO_ADS=[/^\/(login|register|forgot-password|reset-password|dashboard)(\/|$
 export function AdSense(){
   const path=usePathname()||'/';
   if(NO_ADS.some(rule=>rule.test(path)))return null;
-  return <Script id="adsense" async strategy="afterInteractive" crossOrigin="anonymous"
+  return <Script id="adsense" async strategy="lazyOnload" crossOrigin="anonymous"
     src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}/>;
 }

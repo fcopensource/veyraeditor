@@ -80,6 +80,8 @@ export async function setPassword(userId:number,password:string,keepCurrentSessi
   const current=(await cookies()).get(SESSION_COOKIE)?.value;
   if(keepCurrentSession&&current) await query('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',[userId,tokenHash(current)]);
   else await query('DELETE FROM sessions WHERE user_id=?',[userId]);
+  // Signed-in apps (Veyra Studio, Veyra Meetup) hold device tokens: a new password signs them out too.
+  await query('DELETE FROM api_tokens WHERE user_id=?',[userId]);
 }
 
 /* ---------- Input checks and helpers ---------- */
@@ -104,4 +106,5 @@ export function rateLimit(key:string,limit:number,windowMs:number){
   if(!entry||entry.resetAt<now){attempts.set(key,{count:1,resetAt:now+windowMs});if(attempts.size>10000)for(const [k,v] of attempts)if(v.resetAt<now)attempts.delete(k);return true;}
   entry.count++;return entry.count<=limit;
 }
-export const clientIp=(request:Request)=>(request.headers.get('x-forwarded-for')||'').split(',')[0].trim()||request.headers.get('x-real-ip')||'local';
+/** The visitor's IP. The last X-Forwarded-For entry is the one our own proxy added; earlier entries come from the client and can be faked. */
+export const clientIp=(request:Request)=>(request.headers.get('x-forwarded-for')||'').split(',').pop()?.trim()||request.headers.get('x-real-ip')||'local';

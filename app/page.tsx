@@ -15,14 +15,15 @@ import { ScrollBird } from "@/components/ScrollBird";
 import "./flightcoders/flightcoders.css";
 import { installerSizes, latestRelease } from "@/lib/releases";
 import type { Metadata } from "next";
-import { FAQ, MS_STORE_URL } from "@/lib/site";
+import { DESCRIPTION, FAQ, MS_STORE_URL, PRODUCT_NAME, TAGLINE } from "@/lib/site";
 import "./where-we-ship.css";
 import { allPosts, formatDate } from "@/lib/blog";
 import { getLiveProducts } from "@/lib/catalog";
 import { SHOW_INSTALLS_FROM, compact, extensionName, installsLabel, roundedDown, stats } from "@/lib/stats";
 
 export const revalidate = 300;
-export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
+// A page's openGraph replaces the layout's, so the home page repeats the title and description for link previews.
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { type: "website", siteName: PRODUCT_NAME, url: "/", title: `Veyra: ${TAGLINE}`, description: DESCRIPTION, locale: "en_US" } };
 
 const features = [
   { icon: Braces, title: "A serious editor", copy: "Monaco at the core: IntelliSense, multi-cursor editing, a built-in Python debugger and 80+ languages, wrapped in a native, lightweight shell." },
