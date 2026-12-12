@@ -1,12 +1,12 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {Nav} from '@/components/Nav';import {Footer} from '@/components/Footer';
+import {Nav} from '@/components/Nav';import {Footer} from '@/components/Footer';import {Breadcrumbs} from '@/components/Breadcrumbs';
 import './meetup.css';
 
 export const metadata:Metadata={
-  title:'Veyra Meetup: dating where both of you have to say yes',
-  description:'Veyra Meetup is a dating and social app for iPhone. Share moments, follow people you like, and chat once you both say yes.',
-  alternates:{canonical:'/meetup'},
+  title:'Kinly: dating where both of you have to say yes',
+  description:'Kinly is a dating and social app for iPhone. Share moments, follow people you like, and chat once you both say yes.',
+  alternates:{canonical:'/flightcoders/kinly'},
 };
 
 const PROMISES=[
@@ -18,14 +18,14 @@ const PROMISES=[
   ['Delete everything','Delete your account in the app at any time. Your profile, photos, likes, matches and messages are removed with it.'],
 ];
 
-export default function Meetup(){
-  return <><Nav/><main className="page-shell mu-page">
+export default function Kinly(){
+  return <><Nav/><Breadcrumbs items={[{name:'FlightCoders',path:'/flightcoders'},{name:'Kinly',path:'/flightcoders/kinly'}]}/><main className="page-shell mu-page">
     <section className="mu-hero">
       <div className="mu-glow" aria-hidden/>
-      <span className="mu-kicker">VEYRA MEETUP · COMING TO IPHONE</span>
+      <span className="mu-kicker">KINLY · BY FLIGHTCODERS · COMING TO IPHONE</span>
       <h1>Meet someone who wants to <em>meet you too.</em></h1>
-      <p>Veyra Meetup is a dating and social app built on one rule: both of you have to say yes. Share moments, follow people, send a message request, and chat once you’re both in.</p>
-      <div className="mu-hero-links"><Link href="/meetup/guidelines">Community Guidelines</Link><Link href="/meetup/privacy">Privacy</Link><Link href="/meetup/terms">Terms</Link></div>
+      <p>Kinly is a dating and social app built on one rule: both of you have to say yes. Share moments, follow people, send a message request, and chat once you’re both in.</p>
+      <div className="mu-hero-links"><Link href="/flightcoders/kinly/guidelines">Community Guidelines</Link><Link href="/flightcoders/kinly/privacy">Privacy</Link><Link href="/flightcoders/kinly/terms">Terms</Link></div>
     </section>
 
     <section className="mu-steps" aria-label="How it works">
@@ -41,7 +41,7 @@ export default function Meetup(){
 
     <section className="mu-help">
       <h2>Need help?</h2>
-      <p>To report someone, use Report on their profile or in your chat: it blocks them straight away and sends the report to our moderators. For anything else, or if you can’t use the app, email <a href="mailto:hire@flightcoders.com?subject=Veyra%20Meetup">hire@flightcoders.com</a>. If you are in danger, contact your local emergency services first.</p>
+      <p>To report someone, use Report on their profile or in your chat: it blocks them straight away and sends the report to our moderators. For anything else, or if you can’t use the app, email <a href="mailto:hire@flightcoders.com?subject=Kinly">hire@flightcoders.com</a>. If you are in danger, contact your local emergency services first.</p>
     </section>
   </main><Footer/></>;
 }

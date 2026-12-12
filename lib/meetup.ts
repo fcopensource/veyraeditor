@@ -5,18 +5,18 @@ import {query} from './db';
 import {accountToken,BUNDLE_ID,PLUS_PRODUCTS,verifyTransaction} from './meetup-apple';
 
 /*
- * Veyra Meetup: the dating app for iPhone. People sign in with their Veyra account, make a profile with photos, and
+ * Kinly: the dating app for iPhone. People sign in with their Veyra account, make a profile with photos, and
  * like or pass on each other in private. Only when two people like each other is there a match, and only matched
  * people can message each other. Anyone can unmatch, block or report at any time; reports go to the moderators.
  * 18+ only: the date of birth is checked when the profile is created and can't be changed afterwards.
- * Members can also share posts (a photo and a caption) that others can like. Veyra Meetup Plus, bought in the app
+ * Members can also share posts (a photo and a caption) that others can like. Kinly Plus, bought in the app
  * through the App Store, removes the daily limits on likes and messages.
  */
 
 export class MeetupError extends Error{constructor(readonly status:number,message:string,readonly code?:string){super(message);}}
 export const meetupError=(error:unknown)=>error instanceof MeetupError
   ?Response.json({error:error.message,code:error.code},{status:error.status,headers:{'Cache-Control':'no-store'}})
-  :(console.error('Veyra Meetup:',error),Response.json({error:'Veyra Meetup is having trouble. Please try again.'},{status:502,headers:{'Cache-Control':'no-store'}}));
+  :(console.error('Kinly:',error),Response.json({error:'Kinly is having trouble. Please try again.'},{status:502,headers:{'Cache-Control':'no-store'}}));
 export const ok=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 
 export const GENDERS=['woman','man','nonbinary'] as const;
@@ -165,7 +165,7 @@ const SCHEMA=[
   ) ENGINE=InnoDB`,
 ];
 const g=globalThis as unknown as {veyraMeetupSchema?:Promise<void>};
-/** Creates Veyra Meetup's tables once per server process (after the users table exists). */
+/** Creates Kinly's tables once per server process (after the users table exists). */
 function ensureSchema(){
   g.veyraMeetupSchema??=(async()=>{await query('SELECT 1 FROM users LIMIT 1');for(const statement of SCHEMA)await query(statement);
     // Reports can be about a post (added after the first release).
@@ -251,7 +251,7 @@ export async function saveProfile(request:Request){
   if(!existing){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(birthdate)||Number.isNaN(Date.parse(birthdate+'T00:00:00Z')))throw new MeetupError(400,'Enter your date of birth.');
     const age=ageOf(birthdate);
-    if(age<MIN_AGE)throw new MeetupError(403,'Veyra Meetup is only for people aged 18 and over.');
+    if(age<MIN_AGE)throw new MeetupError(403,'Kinly is only for people aged 18 and over.');
     if(age>100)throw new MeetupError(400,'Check your date of birth.');
   }
   const interests=(Array.isArray(body.interests)?body.interests:interestsOf(existing?.interests||'')).map(i=>clean(i,24).replace(/\|/g,'')).filter(Boolean).slice(0,8).join('|');
@@ -360,7 +360,7 @@ export async function swipe(request:Request){
   if(!them)throw new MeetupError(404,'This person is no longer available.');
   if(like&&!(await plusStatus(user.id)).active){
     const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_swipes WHERE from_id=? AND liked=1 AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
-    if(Number(n)>=FREE_DAILY_LIKES)throw new MeetupError(402,`You’ve used today’s ${FREE_DAILY_LIKES} likes. Get Veyra Meetup Plus for unlimited likes, or come back tomorrow.`,'plus_required');
+    if(Number(n)>=FREE_DAILY_LIKES)throw new MeetupError(402,`You’ve used today’s ${FREE_DAILY_LIKES} likes. Get Kinly Plus for unlimited likes, or come back tomorrow.`,'plus_required');
   }
   await q('INSERT INTO meetup_swipes (from_id,to_id,liked,note) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE liked=VALUES(liked),note=VALUES(note),created_at=NOW()',[user.id,other,like?1:0,note||null]);
   if(!like)return {match:null};
@@ -431,7 +431,7 @@ export async function send(request:Request,matchId:number){
   if(!text)throw new MeetupError(400,'Write a message first.');
   if(!(await plusStatus(user.id)).active){
     const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_messages WHERE sender_id=? AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);
-    if(Number(n)>=FREE_DAILY_MESSAGES)throw new MeetupError(402,`You’ve sent today’s ${FREE_DAILY_MESSAGES} free messages. Get Veyra Meetup Plus to keep talking without limits.`,'plus_required');
+    if(Number(n)>=FREE_DAILY_MESSAGES)throw new MeetupError(402,`You’ve sent today’s ${FREE_DAILY_MESSAGES} free messages. Get Kinly Plus to keep talking without limits.`,'plus_required');
   }
   const now=Date.now(), times=(recent.get(user.id)||[]).filter(t=>now-t<60_000);
   if(times.length>=30)throw new MeetupError(429,'You’re sending messages very fast. Take a breath and try again in a minute.');
@@ -460,7 +460,7 @@ export async function block(request:Request){
   const body=await request.json().catch(()=>null) as {userId?:unknown}|null;
   const other=Number(body?.userId);
   if(!Number.isInteger(other)||other===user.id)throw new MeetupError(400,'Choose someone to block.');
-  if(!(await q<RowDataPacket[]>('SELECT 1 FROM meetup_profiles WHERE user_id=?',[other])).length)throw new MeetupError(404,'This person is no longer on Veyra Meetup.');
+  if(!(await q<RowDataPacket[]>('SELECT 1 FROM meetup_profiles WHERE user_id=?',[other])).length)throw new MeetupError(404,'This person is no longer on Kinly.');
   await blockUser(user.id,other);
   return {ok:true};
 }
@@ -476,13 +476,13 @@ export async function report(request:Request){
   }
   if(!Number.isInteger(other)||other===user.id)throw new MeetupError(400,'Choose someone to report.');
   if(!(REPORT_REASONS as readonly string[]).includes(reason))throw new MeetupError(400,'Choose a reason for your report.');
-  if(!(await q<RowDataPacket[]>('SELECT 1 FROM meetup_profiles WHERE user_id=?',[other])).length)throw new MeetupError(404,'This person is no longer on Veyra Meetup.');
+  if(!(await q<RowDataPacket[]>('SELECT 1 FROM meetup_profiles WHERE user_id=?',[other])).length)throw new MeetupError(404,'This person is no longer on Kinly.');
   await q('INSERT INTO meetup_reports (reporter_id,reported_id,reason,details,post_id) VALUES (?,?,?,?,?)',[user.id,other,reason,clean(body?.details,1000),postId||null]);
   await blockUser(user.id,other);
   return {ok:true};
 }
 
-/** Deletes the Veyra account and everything Veyra Meetup holds about it: profile, photos, likes, matches and messages. */
+/** Deletes the Veyra account and everything Kinly holds about it: profile, photos, likes, matches and messages. */
 export async function deleteAccount(request:Request){
   const user=await signedIn(request);
   await ensureSchema();
@@ -684,7 +684,7 @@ export async function likesYou(request:Request){
   return {likes};
 }
 
-/* ---------- Veyra Meetup Plus ---------- */
+/* ---------- Kinly Plus ---------- */
 export async function plusStatus(userId:number){
   const row=(await q<(RowDataPacket&{expires_at:Date;revoked:number;product_id:string})[]>(
     'SELECT expires_at,revoked,product_id FROM meetup_subscriptions WHERE user_id=?',[userId]))[0];
@@ -698,11 +698,11 @@ export async function claimPlus(request:Request){
   const body=await request.json().catch(()=>null) as {transaction?:unknown}|null;
   let t;
   try{t=verifyTransaction(String(body?.transaction||''));}
-  catch(error){console.warn('Veyra Meetup Plus: rejected a transaction:',(error as Error).message);throw new MeetupError(400,'This purchase couldn’t be verified with the App Store.');}
-  if(t.bundleId!==BUNDLE_ID||!PLUS_PRODUCTS.includes(t.productId))throw new MeetupError(400,'This purchase isn’t for Veyra Meetup Plus.');
-  if(t.appAccountToken&&t.appAccountToken.toLowerCase()!==accountToken(user.id))throw new MeetupError(403,'This purchase belongs to another Veyra account.');
+  catch(error){console.warn('Kinly Plus: rejected a transaction:',(error as Error).message);throw new MeetupError(400,'This purchase couldn’t be verified with the App Store.');}
+  if(t.bundleId!==BUNDLE_ID||!PLUS_PRODUCTS.includes(t.productId))throw new MeetupError(400,'This purchase isn’t for Kinly Plus.');
+  if(t.appAccountToken&&t.appAccountToken.toLowerCase()!==accountToken(user.id))throw new MeetupError(403,'This purchase belongs to another Kinly account.');
   const owner=(await q<(RowDataPacket&{user_id:number})[]>('SELECT user_id FROM meetup_subscriptions WHERE original_transaction_id=?',[t.originalTransactionId]))[0];
-  if(owner&&owner.user_id!==user.id)throw new MeetupError(403,'This purchase belongs to another Veyra account.');
+  if(owner&&owner.user_id!==user.id)throw new MeetupError(403,'This purchase belongs to another Kinly account.');
   const expires=new Date(t.expiresDate??0);
   await q(`INSERT INTO meetup_subscriptions (user_id,original_transaction_id,product_id,environment,expires_at,revoked) VALUES (?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE original_transaction_id=VALUES(original_transaction_id),product_id=VALUES(product_id),environment=VALUES(environment),

@@ -3,7 +3,7 @@ import {meetupError,ok,getProfile,saveProfile} from '@/lib/meetup';
 
 export const dynamic='force-dynamic';
 
-/** Your account and Veyra Meetup profile (null until you make one). */
+/** Your account and Kinly profile (null until you make one). */
 export const GET=withDatabase(async(request:Request)=>{
   try{return ok(await getProfile(request));}catch(error){return meetupError(error);}
 });

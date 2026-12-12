@@ -24,6 +24,9 @@ const config = {
   async redirects() {
     return [
       { source: "/blog/salesforce-studio-chrome-firefox", destination: "/blog/introducing-salesforce-studio", permanent: true },
+      // Veyra Meetup is now Kinly, a FlightCoders app.
+      { source: "/meetup", destination: "/flightcoders/kinly", permanent: true },
+      { source: "/meetup/:path*", destination: "/flightcoders/kinly/:path*", permanent: true },
       { source: "/blog/why-veyra-is-10-mb", destination: "/blog/lightweight-vs-code-alternative-less-memory", permanent: true },
     ];
   },
