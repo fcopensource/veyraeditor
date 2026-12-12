@@ -1,10 +1,10 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {ArrowRight,Download,Puzzle} from 'lucide-react';
+import {ArrowRight,Download,ExternalLink,Puzzle} from 'lucide-react';
 import {Nav} from '@/components/Nav';
 import {Footer} from '@/components/Footer';
 import {getLiveProducts} from '@/lib/catalog';
-import {JETBRAINS_IDES,JETBRAINS_PLUGINS} from '@/lib/jetbrains';
+import {JETBRAINS_IDES,JETBRAINS_PLUGINS,JETBRAINS_VENDOR_URL,jetbrainsDownloads} from '@/lib/jetbrains';
 import {absolute,jsonLd} from '@/lib/site';
 import './jetbrains.css';
 
@@ -18,7 +18,7 @@ export const metadata:Metadata={
 
 /** Every Veyra plugin for JetBrains IDEs. */
 export default async function JetBrainsHub(){
-  const {extensions}=await getLiveProducts();
+  const [{extensions},downloads]=await Promise.all([getLiveProducts(),jetbrainsDownloads()]);
   const list={'@context':'https://schema.org','@type':'ItemList',name:'Veyra plugins for JetBrains IDEs',itemListElement:JETBRAINS_PLUGINS.map((p,i)=>({'@type':'ListItem',position:i+1,url:absolute(`/jetbrains/${p.slug}`),name:p.name}))};
   const latest=JETBRAINS_PLUGINS[0];
   return <><Nav/>
@@ -34,6 +34,7 @@ export default async function JetBrainsHub(){
             {latest&&<Link className="jb-btn primary" href={`/jetbrains/${latest.slug}`}><Puzzle/>Explore {latest.name}</Link>}
             <a className="jb-btn ghost" href="#install"><Download/>How to install a plugin</a>
           </div>
+          {downloads.total>0&&<p className="jb-proof"><b>{downloads.total.toLocaleString('en-US')}</b> downloads on JetBrains Marketplace · <a href={JETBRAINS_VENDOR_URL}>See FlightCoders on JetBrains Marketplace<ExternalLink size={13}/></a></p>}
           <div className="jb-ides" aria-label="Works in">{JETBRAINS_IDES.map(ide=><span key={ide}>{ide}</span>)}</div>
         </div>
       </section>
@@ -55,6 +56,7 @@ export default async function JetBrainsHub(){
               <div className="jb-meta">
                 <span>v{p.version}</span><span>{p.since}+</span><span>Free · MIT</span>
                 {p.marketplace?<span className="live">On JetBrains Marketplace</span>:<span className="soon">Marketplace review</span>}
+                {p.marketplace&&downloads.byUrl[p.marketplace]?<span>{downloads.byUrl[p.marketplace].toLocaleString('en-US')} downloads</span>:null}
               </div>
               <span className="go">See the plugin<ArrowRight/></span>
             </Link>)}
