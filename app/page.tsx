@@ -12,6 +12,7 @@ import { LiveIDE } from "@/components/LiveIDE";
 import { DownloadCTA } from "@/components/DownloadCTA";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { ScrollBird } from "@/components/ScrollBird";
+import { PlatformMarquee } from "@/components/PlatformMarquee";
 import "./flightcoders/flightcoders.css";
 import { installerSizes, latestRelease } from "@/lib/releases";
 import type { Metadata } from "next";
@@ -94,6 +95,8 @@ export default async function Home() {
           </div>
           <a className="scroll-cue" href="#showcase" aria-label="Scroll to explore"><span /></a>
         </section>
+
+        <PlatformMarquee />
 
         <section className="what-is" data-reveal aria-labelledby="what-is-veyra">
           <span>// WHAT IS VEYRA?</span>
