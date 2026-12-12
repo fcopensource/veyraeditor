@@ -15,6 +15,8 @@ const DIR=path.join(process.cwd(),'content','blog');
 
 const slugify=(text:string)=>text.toLowerCase().replace(/<[^>]+>/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
+/** Reading time from the actual text (about 220 words a minute; code counts as words too), so it can't drift from the post. */
+const minutesToRead=(markdown:string)=>Math.max(2,Math.round(markdown.split(/\s+/).filter(w=>/[A-Za-z0-9]/.test(w)).length/220));
 function parse(slug:string,raw:string):Post{
   const text=raw.replace(/\r\n/g,'\n');
   const match=text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
@@ -38,7 +40,7 @@ function parse(slug:string,raw:string):Post{
   };
   const html=marked.parse(match[2],{async:false,gfm:true,renderer}) as string;
   const date=meta.date||'2026-01-01';
-  return {slug,title:meta.title||slug,description:meta.description||'',date,updated:meta.updated||date,category:meta.category||'News',readingTime:Number(meta.readingTime)||5,
+  return {slug,title:meta.title||slug,description:meta.description||'',date,updated:meta.updated||date,category:meta.category||'News',readingTime:minutesToRead(match[2]),
     keywords:(meta.keywords||'').split(',').map(k=>k.trim()).filter(Boolean),html,headings};
 }
 

@@ -61,11 +61,10 @@ export async function sendLeadConfirmation(lead: LeadMail) {
     to: lead.email,
     replyTo: leadsInbox()[0] || undefined,
     subject: "We got your message, FlightCoders",
-    text: `Hi ${lead.name},\n\nThanks for telling us about your project (${lead.service}). A real person from FlightCoders will reply within one business day.\n\nYour message:\n${lead.message}\n\nFlightCoders, the team behind Veyra Studio\nhttps://veyraeditor.com/flightcoders`,
+    text: `Hi ${lead.name},\n\nThanks for telling us about your project (${lead.service}). A real person from FlightCoders will reply within one business day.\n\nFlightCoders, the team behind Veyra Studio\nhttps://veyraeditor.com/flightcoders`,
     html: `<div style="font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#1c2430">
       <h2 style="margin:0 0 12px">Thanks, ${escape(lead.name)}!</h2>
       <p>We got your message about <b>${escape(lead.service)}</b>. A real person from FlightCoders will reply within one business day.</p>
-      <p style="white-space:pre-wrap;background:#f3f6f8;border-radius:10px;padding:14px;color:#3b4652">${escape(lead.message)}</p>
       <p style="color:#5b6775;font-size:13px">FlightCoders, the team behind <a href="https://veyraeditor.com">Veyra Studio</a></p>
     </div>`,
   });

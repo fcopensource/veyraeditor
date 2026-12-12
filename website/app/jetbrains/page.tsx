@@ -58,7 +58,7 @@ export default async function JetBrainsHub(){
               </div>
               <span className="go">See the plugin<ArrowRight/></span>
             </Link>)}
-            <div className="jb-next"><b>Next plugin: coming soon</b><span>Tell us which tool you miss in your JetBrains IDE: <Link href="/flightcoders">talk to the team</Link>.</span></div>
+            <div className="jb-next"><b>Missing a tool?</b><span>Tell us which tool you miss in your JetBrains IDE: <Link href="/flightcoders">talk to the team</Link>.</span></div>
           </div>
         </div>
       </section>

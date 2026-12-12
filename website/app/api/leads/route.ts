@@ -15,7 +15,8 @@ export const POST=withDatabase(async(request:Request)=>{
   if(typeof body.website==='string'&&body.website.trim()) return NextResponse.json({ok:true});
   const checked=validateLead(body);
   if('error' in checked) return NextResponse.json({error:checked.error,field:checked.field},{status:400});
-  if(!rateLimit('lead-ip:'+clientIp(request),5,60*60*1000))
+  // Per network, per email address and for the whole site, so the form can't be used to send mail to strangers.
+  if(!rateLimit('lead-ip:'+clientIp(request),5,60*60*1000)||!rateLimit('lead-to:'+checked.lead.email,2,24*60*60*1000)||!rateLimit('lead-all',60,60*60*1000))
     return NextResponse.json({error:'Thanks! We already have your messages. Please wait a little before sending another.'},{status:429});
   if(!databaseConfigured()) return NextResponse.json({error:'The form is not available right now. Please try again later, or use the contact details on our About page.'},{status:503});
   const lead=checked.lead;
