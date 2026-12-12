@@ -3,15 +3,15 @@ import Link from 'next/link';
 import {Nav} from '@/components/Nav';import {Footer} from '@/components/Footer';
 
 export const metadata:Metadata={
-  title:'Veyra Meetup Community Guidelines',
-  description:'How to be a good member of Veyra Meetup, and what gets an account removed.',
-  alternates:{canonical:'/meetup/guidelines'},
+  title:'Kinly Community Guidelines',
+  description:'How to be a good member of Kinly, and what gets an account removed.',
+  alternates:{canonical:'/flightcoders/kinly/guidelines'},
 };
 
 export default function MeetupGuidelines(){
   return <><Nav/><main className="page-shell"><article className="legal">
-    <div className="page-head"><span>COMMUNITY</span><h1>Veyra Meetup Community Guidelines</h1><p>Last updated 6 December 2026</p></div>
-    <p>Veyra Meetup is built on consent: you only talk to people who said yes to you too. These guidelines keep it kind and safe. Breaking them can get your photos removed or your account suspended permanently.</p>
+    <div className="page-head"><span>COMMUNITY</span><h1>Kinly Community Guidelines</h1><p>Last updated 6 December 2026</p></div>
+    <p>Kinly is built on consent: you only talk to people who said yes to you too. These guidelines keep it kind and safe. Breaking them can get your photos removed or your account suspended permanently.</p>
 
     <h2>Be yourself</h2>
     <ul>
@@ -36,6 +36,6 @@ export default function MeetupGuidelines(){
 
     <h2>If something is wrong</h2>
     <p>Use <strong>Report</strong> on a profile or in a chat. It blocks the person straight away, so you will never see each other again, and sends the report to our moderators. Moderators review reports, usually within 24 hours, and remove content or accounts that break these guidelines. If you are in danger, contact your local emergency services first.</p>
-    <p>You can also email <a href="mailto:hire@flightcoders.com?subject=Veyra%20Meetup%20report">hire@flightcoders.com</a>. See the <Link href="/meetup/terms">Terms of Use</Link> and <Link href="/meetup/privacy">Privacy Policy</Link>.</p>
+    <p>You can also email <a href="mailto:hire@flightcoders.com?subject=Kinly%20report">hire@flightcoders.com</a>. See the <Link href="/flightcoders/kinly/terms">Terms of Use</Link> and <Link href="/flightcoders/kinly/privacy">Privacy Policy</Link>.</p>
   </article></main><Footer/></>;
 }

@@ -40,6 +40,7 @@ const WORK=[
   {href:'/extensions',icon:'/live-server-icon-296.png',title:'VS Code extensions',kind:'Extensions · Marketplace & Open VSX',copy:'Live Server, Rewind, Error Lens, Container Studio, Query Lens and more, each tested in real VS Code.'},
   {href:'/salesforce-studio',icon:'/salesforce-studio-icon.png',title:'Salesforce Studio',kind:'Browser extension · Chrome & Firefox',copy:'LWC, Apex and Aura editing in the browser, saved straight to your org.'},
   {href:'/pdf',icon:'/veyra-96.png',title:'Veyra PDF',kind:'Windows app · Microsoft Store',copy:'Edit, sign, merge and organise PDFs offline.'},
+  {href:'/flightcoders/kinly',icon:'/kinly-icon-192.png',title:'Kinly',kind:'iPhone app · SwiftUI',copy:'A dating and social app where chats open only when both people say yes. Coming to the App Store.'},
   {href:'/baazcyber',icon:'/baazcyber-logo.png',title:'BaazCyber Antivirus',kind:'Security app · Windows',copy:'A modern antivirus with real-time protection and a clean, fast interface.'},
 ];
 const STEPS=[
@@ -105,7 +106,7 @@ export default async function FlightCodersPage(){
         <div className="fc-eco-copy">
           <img src="/brand/flightcoders/mark.svg" width={72} height={72} alt=""/>
           <h2 id="fc-eco-title">The FlightCoders<br/>product family</h2>
-          <p>Veyra Studio, {EXTENSIONS.length} VS Code extensions, Salesforce Studio and Veyra PDF: tools we design, build and maintain every day, and the same craft we bring to your project.</p>
+          <p>Veyra Studio, {EXTENSIONS.length} VS Code extensions, Salesforce Studio, Veyra PDF and the Kinly iPhone app: products we design, build and maintain every day, and the same craft we bring to your project.</p>
           <a className="fc-pill" href="#work">Explore</a>
         </div>
       </section>

@@ -80,7 +80,7 @@ export async function setPassword(userId:number,password:string,keepCurrentSessi
   const current=(await cookies()).get(SESSION_COOKIE)?.value;
   if(keepCurrentSession&&current) await query('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',[userId,tokenHash(current)]);
   else await query('DELETE FROM sessions WHERE user_id=?',[userId]);
-  // Signed-in apps (Veyra Studio, Veyra Meetup) hold device tokens: a new password signs them out too.
+  // Signed-in apps (Veyra Studio, Kinly) hold device tokens: a new password signs them out too.
   await query('DELETE FROM api_tokens WHERE user_id=?',[userId]);
 }
 

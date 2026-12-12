@@ -2,7 +2,7 @@ import 'server-only';
 import {X509Certificate,createHash,verify} from 'node:crypto';
 
 /*
- * Verifies App Store purchases for Veyra Meetup Plus. The app sends the signed transaction (a JWS) that StoreKit 2
+ * Verifies App Store purchases for Kinly Plus. The app sends the signed transaction (a JWS) that StoreKit 2
  * gives it. Its certificate chain must end at Apple Root CA - G3 (pinned below by fingerprint), each certificate must
  * be signed by the next and be in date, and the JWS must be signed by the first one. Nothing is trusted otherwise.
  */
