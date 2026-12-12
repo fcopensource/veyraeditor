@@ -1,0 +1,106 @@
+# Daily Tech News: researches the latest AI and developer-tools news with Claude (web search + web fetch on
+# official sources), writes original posts into website/content/blog/, checks that the website still builds,
+# and publishes them.
+#
+# Setup (once):
+#   1. Repository secret ANTHROPIC_API_KEY: an API key from console.anthropic.com (Settings → API keys).
+#   2. Optional repository variables (Settings → Secrets and variables → Actions → Variables):
+#        NEWS_POSTS_PER_DAY  how many posts per run, 1-5 (default 2)
+#        NEWS_MODE           "publish" = straight to the live site (default), "review" = open a pull request instead
+#        NEWS_MODEL          Claude model (default claude-opus-5-5)
+#   3. For review mode: Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+# Runs every day at 07:00 India time, or any time from Actions → Daily Tech News → Run workflow.
+name: Daily Tech News
+
+on:
+  schedule:
+    - cron: "30 1 * * *" # 01:30 UTC = 07:00 IST
+  workflow_dispatch:
+    inputs:
+      posts:
+        description: "How many posts (1-5). Empty = NEWS_POSTS_PER_DAY or 2"
+        required: false
+        default: ""
+      mode:
+        description: "publish (live site) or review (pull request). Empty = NEWS_MODE or publish"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: news-bot
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEWS_POSTS: ${{ github.event.inputs.posts || vars.NEWS_POSTS_PER_DAY || '2' }}
+      NEWS_MODE: ${{ github.event.inputs.mode || vars.NEWS_MODE || 'publish' }}
+      NEWS_MODEL: ${{ vars.NEWS_MODEL || 'claude-opus-5-5' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install the bot
+        run: npm ci --prefix scripts/news-bot --no-audit --no-fund
+
+      - name: Research and write
+        id: bot
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::The ANTHROPIC_API_KEY repository secret is missing. Add it in Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          node scripts/news-bot/news-bot.mjs
+          cat news-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check that the website still builds
+        if: steps.bot.outputs.count != '0'
+        working-directory: website
+        run: |
+          npm ci --no-audit --no-fund
+          npx next build
+
+      - name: Publish
+        if: steps.bot.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLES: ${{ steps.bot.outputs.titles }}
+        run: |
+          DAY=$(date -u +%Y-%m-%d)
+          git config user.name "veyra-news-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website/content/blog/*.md
+          git commit -q -m "Tech News $DAY: $TITLES"
+
+          if [ "$NEWS_MODE" = "publish" ]; then
+            if git push origin HEAD:main; then
+              # Pushes made with the workflow token don't start other workflows, so start the site deploy directly.
+              gh workflow run website-branch.yml --ref main
+              echo "Published to the live site. Hostinger deploys it from the website branch." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::warning::Pushing to main was refused (branch protection?). Opening a pull request instead."
+          fi
+
+          BRANCH="news/$DAY-$GITHUB_RUN_NUMBER"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          if gh pr create --base main --head "$BRANCH" --title "Tech News $DAY" --body-file news-summary.md; then
+            echo "Opened a pull request for review." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Could not open a pull request. Turn on Settings → Actions → General → Allow GitHub Actions to create and approve pull requests."
+            echo "Open it by hand: https://github.com/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          fi
