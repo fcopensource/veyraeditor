@@ -6,7 +6,7 @@ import {withDatabase} from '@/lib/db';
 export const dynamic='force-dynamic';
 const EXISTS='An account with this email already exists. Sign in instead.';
 
-/** Sign up from the Veyra Meetup app: a new Veyra account, and a device token for the app. */
+/** Sign up from the Kinly app: a new Veyra account, and a device token for the app. */
 export const POST=withDatabase(async(request:Request)=>{
   if(!authConfigured()) return NextResponse.json({error:'Accounts are not available yet.'},{status:503});
   if(!rateLimit('register:'+clientIp(request),10,60*60*1000)) return NextResponse.json({error:'Too many sign-ups from this network. Please try again later.'},{status:429});
@@ -19,6 +19,6 @@ export const POST=withDatabase(async(request:Request)=>{
   let id:number;
   try{id=await createUser(name,email,body!.password!);}
   catch(error){if((error as {code?:string}).code==='ER_DUP_ENTRY') return NextResponse.json({error:EXISTS},{status:409});throw error;}
-  const token=await createAppToken(id,'Veyra Meetup');
+  const token=await createAppToken(id,'Kinly');
   return NextResponse.json({token,user:{name,email}},{headers:{'Cache-Control':'no-store'}});
 });

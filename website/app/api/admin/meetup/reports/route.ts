@@ -4,7 +4,7 @@ import {meetupError,ok,openReports,resolveReport} from '@/lib/meetup';
 
 export const dynamic='force-dynamic';
 
-/** Open Veyra Meetup reports, for moderators (admin key). */
+/** Open Kinly reports, for moderators (admin key). */
 export const GET=withDatabase(async(request:Request)=>{
   if(!authorized(request)) return notFound();
   try{return ok(await openReports());}catch(error){return meetupError(error);}

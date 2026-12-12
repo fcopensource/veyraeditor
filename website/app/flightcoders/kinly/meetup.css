@@ -1,4 +1,4 @@
-/* Veyra Meetup page (/meetup): the app's rose and blush palette on the site's dark background. */
+/* Kinly page (/flightcoders/kinly): the app's rose and blush palette on the site's dark background. */
 .mu-page{overflow-x:clip}
 .mu-hero{position:relative;padding:30px 0 50px;text-align:center}
 .mu-glow{position:absolute;z-index:-1;inset:-60px 10% auto;height:380px;border-radius:50%;background:radial-gradient(closest-side,#ff4f8138,#c9a7ff22,transparent);filter:blur(30px)}
