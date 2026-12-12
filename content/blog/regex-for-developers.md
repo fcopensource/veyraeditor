@@ -1,5 +1,5 @@
 ---
-title: "Regular expressions for developers: a practical guide"
+title: Regular expressions for developers: a practical guide
 description: Core regex syntax with runnable examples, groups, lookarounds, flags, editor find-and-replace, JavaScript vs Python, real patterns and catastrophic backtracking.
 date: 2026-12-12
 category: Guides
