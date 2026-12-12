@@ -88,7 +88,8 @@ const limits=()=>{
   if(store.veyraLimits?.day!==day) store.veyraLimits={day,perApp:new Map(),perIp:new Map()};
   return store.veyraLimits;
 };
-export const clientIp=(request:Request)=>(request.headers.get('x-forwarded-for')||'').split(',')[0].trim()||request.headers.get('x-real-ip')||'unknown';
+/** The visitor's IP. The last X-Forwarded-For entry is the one our own proxy added; earlier entries come from the client and can be faked. */
+export const clientIp=(request:Request)=>(request.headers.get('x-forwarded-for')||'').split(',').pop()?.trim()||request.headers.get('x-real-ip')||'unknown';
 /** Count a request; returns why it is refused, or null. */
 export function takeSlot(app:AppProfile,ip:string):string|null{
   const state=limits();

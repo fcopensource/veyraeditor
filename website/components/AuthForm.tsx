@@ -7,7 +7,11 @@ import {ArrowRight,Download,Eye,EyeOff,Info,LoaderCircle,MailCheck} from 'lucide
 type Mode='login'|'register'|'forgot';
 
 /** Only same-site paths are allowed as a post-login destination. */
-const safeNext=(value:string|null)=>value&&value.startsWith('/')&&!value.startsWith('//')?value:'/dashboard';
+/** Where to go after signing in: only a page on this site. "/\\evil.com" and "//evil.com" resolve to other sites, so the check is done on the resolved URL. */
+const safeNext=(value:string|null)=>{
+  if(!value||!value.startsWith('/'))return '/dashboard';
+  try{const url=new URL(value,window.location.origin);return url.origin===window.location.origin?url.pathname+url.search+url.hash:'/dashboard';}catch{return '/dashboard';}
+};
 
 function strength(password:string){
   let score=0;

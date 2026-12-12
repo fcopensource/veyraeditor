@@ -87,8 +87,8 @@ export function mountCodeUniverse(element:HTMLDivElement):()=>void{
     const mono=(getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim()||'"DM Mono"')+', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     const small=innerWidth<700; // phones: lighter scene for smooth scrolling and battery
     let renderer:THREE.WebGLRenderer;
-    try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});}catch{return ()=>{};} // no WebGL: CSS backdrop remains
-    renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.5:1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;element.appendChild(renderer.domElement);
+    try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:!small,powerPreference:'default'});}catch{return ()=>{};} // no WebGL: CSS backdrop remains
+    renderer.setPixelRatio(Math.min(devicePixelRatio,small?1.25:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;element.appendChild(renderer.domElement);
     const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x06080d,0.034);
     const camera=new THREE.PerspectiveCamera(46,1,.1,120);camera.position.set(0,0,10);
 

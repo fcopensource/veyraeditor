@@ -274,6 +274,7 @@ export async function saveProfile(request:Request){
 /** Adds a JPEG photo (the app sends it resized, about 1080 px). At most six. */
 export async function addPhoto(request:Request){
   const {user}=await member(request);
+  tooLarge(request);
   const data=Buffer.from(await request.arrayBuffer());
   checkJpeg(data);
   const ids=await photoIds(user.id);
@@ -302,7 +303,8 @@ async function reorderPhotos(userId:number,order:number[]){
 }
 /** A photo, for a signed-in member who may see its owner (not blocked either way, owner not banned). */
 export async function photo(request:Request,id:number){
-  const user=await signedIn(request);
+  // Members only: an account without a Meetup profile has no reason to see members' photos.
+  const {user}=await member(request);
   const rows=await q<(RowDataPacket&{data:Buffer;user_id:number})[]>(`SELECT ph.data,ph.user_id FROM meetup_photos ph JOIN meetup_profiles p ON p.user_id=ph.user_id
     WHERE ph.id=? AND ph.removed=0 AND (p.banned=0 OR ph.user_id=?)
     AND NOT EXISTS (SELECT 1 FROM meetup_blocks b WHERE (b.blocker_id=? AND b.blocked_id=ph.user_id) OR (b.blocker_id=ph.user_id AND b.blocked_id=?))`,[id,user.id,user.id,user.id]);
@@ -530,6 +532,11 @@ export async function moderatorPhoto(id:number){
 }
 
 /* ---------- Photos are JPEG, high resolution ---------- */
+/** Refuses an oversized upload before reading it, so one huge request can't use up the server's memory. */
+function tooLarge(request:Request){
+  const length=Number(request.headers.get('content-length')||0);
+  if(length>MAX_PHOTO_BYTES)throw new MeetupError(413,'That photo is too large. Try another one.');
+}
 function checkJpeg(data:Buffer){
   if(data.length<1000)throw new MeetupError(400,'That photo couldn’t be read. Try another one.');
   if(data.length>MAX_PHOTO_BYTES)throw new MeetupError(400,'That photo is too large. Try another one.');
@@ -573,6 +580,7 @@ export async function personPosts(request:Request,personId:number){
 /** Shares a post: the body is the JPEG photo, ?caption= the caption. */
 export async function createPost(request:Request){
   const {user}=await member(request);
+  tooLarge(request);
   const data=Buffer.from(await request.arrayBuffer());
   checkJpeg(data);
   const [{n}]=await q<(RowDataPacket&{n:number})[]>('SELECT COUNT(*) AS n FROM meetup_posts WHERE user_id=? AND created_at>NOW()-INTERVAL 1 DAY',[user.id]);

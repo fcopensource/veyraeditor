@@ -14,7 +14,8 @@ import {query} from './db';
      Any other     VEYRA_AI_API_KEY + VEYRA_AI_BASE_URL + VEYRA_AI_MODEL
                    (any OpenAI-compatible API: Gemini, Groq, OpenRouter, DeepSeek, Mistral, xAI, Together…)
    VEYRA_AI_PROVIDER        optional: openai | anthropic | compatible
-   VEYRA_AI_FREE_REQUESTS   requests each account can make, in total (default 10) */
+   VEYRA_AI_FREE_REQUESTS   requests each account can make, in total (default 10)
+   VEYRA_AI_DAILY_CAP       requests the whole site can make per day (default 2000) */
 
 type Provider='openai'|'anthropic'|'compatible';
 export type Model={id:string;label:string;provider:Provider;endpoint:string;key:string;upstream:string};
@@ -92,6 +93,10 @@ export async function usage(userId:number){
 export async function takeRequest(userId:number){
   const limit=freeRequests();
   if(limit<1) return false;
+  // A ceiling for the whole site per day, so a flood of new accounts can't run up the provider bill.
+  const cap=Number.parseInt(env('VEYRA_AI_DAILY_CAP'),10)||2000;
+  const today=await query<(RowDataPacket&{requests:number|null})[]>('SELECT SUM(requests) AS requests FROM ai_usage WHERE day=UTC_DATE()');
+  if(Number(today[0]?.requests||0)>=cap) return false;
   // The row matches only while under the limit, so this counts the request or does nothing.
   const updated=await query<ResultSetHeader>('UPDATE ai_allowance SET used=used+1 WHERE user_id=? AND used<?',[userId,limit]);
   let taken=updated.affectedRows>0;

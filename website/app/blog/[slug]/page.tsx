@@ -12,11 +12,18 @@ type Params={params:Promise<{slug:string}>};
 export const dynamicParams=false;
 export function generateStaticParams(){return allPosts().map(post=>({slug:post.slug}));}
 
+/** Search results cut titles at about 60 characters: long news titles use the part before the colon, or end at a word. */
+function searchTitle(title:string){
+  if(title.length<=57)return title;
+  const head=title.split(':')[0].trim();
+  if(head.length>=20&&head.length<=57)return head;
+  return title.slice(0,56).replace(/[\s,;:–-]+\S*$/,'')+'…';
+}
 export async function generateMetadata({params}:Params):Promise<Metadata>{
   const post=getPost((await params).slug);
   if(!post)return {};
   return {
-    title:post.title,description:post.description,...(post.keywords.length?{keywords:post.keywords}:{}),
+    title:searchTitle(post.title),description:post.description,...(post.keywords.length?{keywords:post.keywords}:{}),
     alternates:{canonical:`/blog/${post.slug}`},
     // The share image is this post's own opengraph-image.tsx, with its title.
     openGraph:{type:'article',url:`/blog/${post.slug}`,title:post.title,description:post.description,publishedTime:post.date,modifiedTime:post.updated,section:post.category,tags:post.keywords},

@@ -236,3 +236,10 @@
   .hero-word,.hero-universe h1 em.hero-word,.hero-universe .hero-actions .primary,.hero-proof,.hero-chips span{animation:none}
   .hero-universe .hero-actions .primary:after{display:none}
 }
+
+/* Smoothness: the bird rests between scrolls, and the hero's glass panels don't re-blur the moving 3D scene every frame. */
+.scroll-bird{filter:drop-shadow(0 10px 20px #4c3be055)}
+.scroll-bird:not(.flying) svg,.scroll-bird:not(.flying) .sb-wing{animation-play-state:paused}
+.hero-proof li{backdrop-filter:none;background:linear-gradient(160deg,#141b26f2,#0c1119f2)}
+@media (min-width:1100px){.hero-chips span{backdrop-filter:none;background:#0d1119f2}}
+@supports (height:100svh){.hero.hero-universe{min-height:min(100svh,940px)}}
