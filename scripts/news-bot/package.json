@@ -1,0 +1,8 @@
+{
+  "name": "veyra-news-bot",
+  "private": true,
+  "type": "module",
+  "description": "Researches the latest AI and developer-tools news and writes Tech News posts for veyraeditor.com.",
+  "scripts": { "start": "node news-bot.mjs" },
+  "dependencies": { "@anthropic-ai/sdk": "^1.20.0" }
+}
