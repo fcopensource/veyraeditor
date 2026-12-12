@@ -24,7 +24,7 @@ export const metadata:Metadata={
 };
 
 const FEATURES=[
-  {icon:Video,title:'Video and voice',copy:'See and hear everyone in the room, with a ring around whoever is speaking. Check your camera and pick your microphone before you join.'},
+  {icon:Video,title:'Video and voice',copy:'See and hear everyone in the room, with a ring around whoever is speaking. Check your camera and pick your microphone before you join. We call it Veyra FaceSync.',href:'/facesync'},
   {icon:MonitorUp,title:'Screen sharing',copy:'Share a screen or a window, picture only. Anyone can watch it full screen or save a screenshot of it.'},
   {icon:FileCode2,title:'Live code',copy:'Share the file you have open. Everyone follows it as you type, with a named cursor for each person. The host can let guests edit too.'},
   {icon:MessageSquare,title:'Chat that speaks code',copy:'Markdown, and code blocks highlighted like the editor. Right-click a selection to send it to the chat. Late joiners see what was said.'},
@@ -120,7 +120,7 @@ export default function ConnectPage(){
 
       <section className="content-section">
         <header><span>IN THE ROOM</span><h2>Everything a coding meeting needs.</h2></header>
-        <div className="cards">{FEATURES.map(item=><article className="card" key={item.title}><item.icon/><h3>{item.title}</h3><p>{item.copy}</p></article>)}</div>
+        <div className="cards">{FEATURES.map(item=><article className="card" key={item.title}><item.icon/><h3>{item.title}</h3><p>{item.copy}{'href' in item && item.href && <> <Link href={item.href}>See FaceSync</Link></>}</p></article>)}</div>
       </section>
 
       <section className="content-section split">
