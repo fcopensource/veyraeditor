@@ -97,3 +97,8 @@
 .jb-shot.wide figure{padding:8px;border-radius:18px}
 .jb-shot.wide img{border-radius:12px}
 @media (max-width:760px){.jb-shot.wide figure{max-width:none}.jb-shot{grid-template-columns:1fr;gap:28px}.jb-shot figure{max-width:280px;margin:0 auto}}
+
+/* Live JetBrains Marketplace download count, linked to the FlightCoders vendor page. */
+.jb-proof{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:18px 0 0;color:var(--muted);font-size:14px}
+.jb-proof b{color:var(--text);font-size:16px}
+.jb-proof a{display:inline-flex;align-items:center;gap:4px;color:var(--mint);font-weight:600}
