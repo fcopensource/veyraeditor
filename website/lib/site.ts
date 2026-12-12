@@ -60,6 +60,9 @@ export const SAME_AS = [
   // Every extension marked listed above, so new ones are added here by themselves.
   ...Object.values(VSCODE_EXTENSIONS).filter(e => e.listed).map(e => marketplaceUrl(e.id)),
   "https://github.com/fcopensource/salesforce-studio-releases",
+  // The same publisher on Open VSX and JetBrains Marketplace.
+  "https://open-vsx.org/namespace/flightcoders",
+  "https://plugins.jetbrains.com/vendor/flightcoders",
 ];
 /** The site-wide social preview image (app/opengraph-image.tsx), for pages that set their own openGraph. */
 export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Veyra: the fast, local-first code editor" };

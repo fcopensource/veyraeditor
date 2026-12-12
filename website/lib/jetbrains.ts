@@ -127,7 +127,7 @@ export const JETBRAINS_PLUGINS: JetBrainsPlugin[] = [
     size: '189 KB',
     icon: '/hotspots-jetbrains.svg',
     since: '2024.3',
-    marketplace: null,
+    marketplace: 'https://plugins.jetbrains.com/plugin/36310-hotspots-veyra',
     source: 'https://github.com/fcopensource/jetbrains-plugins/tree/main/hotspots-veyra',
     released: '2026-11-20',
     features: [
@@ -157,7 +157,7 @@ export const JETBRAINS_PLUGINS: JetBrainsPlugin[] = [
     size: '102 KB',
     icon: '/aura-jetbrains.svg',
     since: '2024.3',
-    marketplace: null,
+    marketplace: 'https://plugins.jetbrains.com/plugin/36361-aura-veyra',
     source: 'https://github.com/fcopensource/jetbrains-plugins/tree/main/aura-veyra',
     released: '2026-11-22',
     features: [
@@ -187,7 +187,7 @@ export const JETBRAINS_PLUGINS: JetBrainsPlugin[] = [
     size: '37 KB',
     icon: '/aurora-jetbrains.svg',
     since: '2024.3',
-    marketplace: null,
+    marketplace: 'https://plugins.jetbrains.com/plugin/36363-veyra-aurora',
     source: 'https://github.com/fcopensource/jetbrains-plugins/tree/main/veyra-aurora',
     released: '2026-11-22',
     features: [
@@ -217,7 +217,7 @@ export const JETBRAINS_PLUGINS: JetBrainsPlugin[] = [
     size: '37 KB',
     icon: '/neon-vice-jetbrains.svg',
     since: '2024.3',
-    marketplace: null,
+    marketplace: 'https://plugins.jetbrains.com/plugin/36364-veyra-neon-vice',
     source: 'https://github.com/fcopensource/jetbrains-plugins/tree/main/veyra-neon-vice',
     released: '2026-11-22',
     features: [
@@ -240,3 +240,26 @@ export const JETBRAINS_PLUGINS: JetBrainsPlugin[] = [
 ];
 
 export const jetbrainsPlugin = (slug: string) => JETBRAINS_PLUGINS.find(p => p.slug === slug);
+
+/** FlightCoders' public profile on JetBrains Marketplace, with every plugin. */
+export const JETBRAINS_VENDOR_URL = 'https://plugins.jetbrains.com/vendor/flightcoders';
+
+/** Live download counts from JetBrains Marketplace, keyed by the plugin's Marketplace URL. Cached for an hour;
+    on any error the counts are left out, never guessed. */
+export async function jetbrainsDownloads(): Promise<{byUrl: Record<string, number>; total: number}> {
+  try {
+    const response = await fetch('https://plugins.jetbrains.com/api/vendors/flightcoders/plugins?size=100', {next: {revalidate: 3600}});
+    if (!response.ok) return {byUrl: {}, total: 0};
+    const plugins = await response.json() as {link?: string; downloads?: number}[];
+    const byUrl: Record<string, number> = {};
+    let total = 0;
+    for (const plugin of plugins) {
+      const downloads = Number(plugin.downloads) || 0;
+      if (plugin.link) byUrl['https://plugins.jetbrains.com' + plugin.link] = downloads;
+      total += downloads;
+    }
+    return {byUrl, total};
+  } catch {
+    return {byUrl: {}, total: 0};
+  }
+}

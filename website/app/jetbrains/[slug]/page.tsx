@@ -5,7 +5,7 @@ import {notFound} from 'next/navigation';
 import {ArrowLeft,Download,ExternalLink,Github} from 'lucide-react';
 import {Nav} from '@/components/Nav';
 import {Footer} from '@/components/Footer';
-import {JETBRAINS_IDES,JETBRAINS_PLUGINS,jetbrainsPlugin} from '@/lib/jetbrains';
+import {JETBRAINS_IDES,JETBRAINS_PLUGINS,JETBRAINS_VENDOR_URL,jetbrainsDownloads,jetbrainsPlugin} from '@/lib/jetbrains';
 import {OG_IMAGE,absolute,jsonLd} from '@/lib/site';
 import '../jetbrains.css';
 
@@ -33,11 +33,14 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
 export default async function JetBrainsPluginPage({params}:{params:Promise<{slug:string}>}){
   const p=jetbrainsPlugin((await params).slug);
   if(!p) notFound();
+  const downloads=p.marketplace?(await jetbrainsDownloads()).byUrl[p.marketplace]??0:0;
   const app={
     '@context':'https://schema.org','@type':'SoftwareApplication',name:p.name,applicationCategory:'DeveloperApplication',
     operatingSystem:'Windows, macOS, Linux',url:absolute(`/jetbrains/${p.slug}`),image:absolute(p.icon),softwareVersion:p.version,
     downloadUrl:p.marketplace??absolute(p.file),description:p.summary,offers:{'@type':'Offer',price:'0',priceCurrency:'USD'},
-    publisher:{'@type':'Organization',name:'Veyra',url:absolute('/')},
+    publisher:{'@type':'Organization',name:'FlightCoders',url:absolute('/flightcoders'),sameAs:[JETBRAINS_VENDOR_URL]},
+    ...(p.marketplace?{sameAs:[p.marketplace]}:{}),
+    ...(downloads?{interactionStatistic:{'@type':'InteractionCounter',interactionType:'https://schema.org/DownloadAction',userInteractionCount:downloads}}:{}),
   };
   return <><Nav/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(app)}}/>
@@ -61,6 +64,7 @@ export default async function JetBrainsPluginPage({params}:{params:Promise<{slug
               :<a className="jb-btn primary" href={p.file} download><Download/>Download the plugin (.zip, {p.size})</a>}
             <a className="jb-btn ghost" href={p.source}><Github/>Source code</a>
           </div>
+          {downloads>0&&<p className="jb-proof"><b>{downloads.toLocaleString('en-US')}</b> downloads on JetBrains Marketplace · <a href={JETBRAINS_VENDOR_URL}>More from FlightCoders<ExternalLink size={13}/></a></p>}
           <div className="jb-ides" aria-label="Works in">{(p.ides??JETBRAINS_IDES).map(ide=><span key={ide}>{ide}</span>)}</div>
         </div>
       </section>
