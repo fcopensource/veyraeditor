@@ -1,0 +1,100 @@
+/* Veyra Jobs: the list, job pages, the post form and the review page. */
+.jobs-bar{display:flex;gap:12px;align-items:center;margin:0 0 22px;flex-wrap:wrap}
+.jobs-bar>.primary{flex:none}
+.jobs-filters{display:flex;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.jobs-filters select,.jobs-search{height:44px;border:1px solid var(--line);border-radius:11px;background:#0d1119;color:var(--text);font-size:13px}
+.jobs-filters select{padding:0 10px}
+.jobs-search{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;padding:0 12px;color:var(--muted)}
+.jobs-search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font-size:14px;outline:none}
+.jobs-filters button{height:44px}
+.jobs-count{margin:0 0 12px;color:var(--muted);font-size:13px}
+.jobs-count a,.jobs-note a,.jobs-empty a:not(.primary){color:var(--mint)}
+.jobs-list{display:grid;gap:10px;margin-bottom:80px}
+.job-card{position:relative;display:flex;gap:16px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#111722,#0a0e15);transition:border-color .2s,transform .2s}
+.job-card:hover{border-color:#3d5563;transform:translateY(-2px)}
+.job-card-logo{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;background:linear-gradient(135deg,#68f4d133,#9673ff33);color:#e9fbf7;font-weight:800;font-size:20px}
+.job-card-main{flex:1;min-width:0}
+.job-card h3{margin:0 0 3px;font-size:17px}
+.job-card-company{margin:0 0 9px;color:#b9c6d0;font-size:13.5px}
+.job-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;color:var(--muted);font-size:12.5px}
+.job-meta span{display:inline-flex;align-items:center;gap:5px}
+.job-tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.job-tags span{padding:4px 9px;border:1px solid #68f4d12b;border-radius:20px;background:#68f4d10a;color:#a9efe0;font:500 11px var(--font-mono)}
+.job-card-date{position:absolute;top:20px;right:20px;display:inline-flex;align-items:center;gap:5px;color:#6b7785;font-size:11.5px}
+.jobs-empty{margin:10px 0 80px;padding:48px 28px;border:1px dashed var(--line);border-radius:18px;text-align:center}
+.jobs-empty h2{margin:0 0 8px;font-size:24px}
+.jobs-empty p{max-width:520px;margin:0 auto 20px;color:var(--muted);line-height:1.7}
+.jobs-empty .primary{display:inline-flex}
+.jobs-note{max-width:760px;color:var(--muted);font-size:13px;line-height:1.7}
+.jobs-how .card{min-height:0}
+/* A job's page */
+.job-page{max-width:1120px}
+.job-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:22px;color:var(--muted);font-size:13px}
+.job-banner{margin:0 0 22px;padding:12px 16px;border:1px solid #ffca5655;border-radius:12px;background:#ffca560f;color:#f3dca3;font-size:13.5px}
+.job-banner a{color:var(--mint)}
+.job-head{margin-bottom:34px}
+.job-head>span{color:var(--mint);font:500 11px var(--font-mono);letter-spacing:1.6px;text-transform:uppercase}
+.job-head h1{margin:10px 0 16px;font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-2px}
+.job-facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none;color:#c3ced8;font-size:14px}
+.job-facts li{display:inline-flex;align-items:center;gap:7px}
+.job-facts svg{color:var(--mint)}
+.job-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:start}
+.job-description{color:#c9d3dc;font-size:15.5px;line-height:1.8}
+.job-description p{margin:0 0 14px}
+.job-description p+ul{margin-top:-6px}
+.job-description ul{margin:0 0 18px;padding-left:22px}
+.job-description li{margin:4px 0}
+.job-apply{position:sticky;top:100px;display:grid;gap:12px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#0d1119}
+.job-apply h2{margin:0;font-size:18px}
+.job-apply p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.6}
+.job-apply p a{color:var(--mint);display:inline-flex;align-items:center;gap:4px}
+.job-apply .primary,.job-apply .secondary{width:100%}
+.job-report{padding-top:10px;border-top:1px solid #ffffff0d}
+/* Post form */
+.job-form{display:grid;gap:22px;max-width:820px}
+.job-form fieldset{display:grid;gap:14px;margin:0;padding:22px;border:1px solid var(--line);border-radius:16px;background:#0b0f16}
+.job-form legend{padding:0 6px;color:#e6edf2;font-size:15px;font-weight:700}
+.job-form legend small,.job-form label small{color:var(--muted);font-weight:500}
+.job-form label{display:grid;gap:7px;color:#cfd6de;font-size:13.5px;font-weight:600}
+.job-form input,.job-form select,.job-form textarea{width:100%;padding:11px 12px;border:1px solid #263142;border-radius:10px;background:#070a10;color:var(--text);font:inherit;font-weight:400;font-size:14px}
+.job-form textarea{resize:vertical;line-height:1.6}
+.job-form input:focus,.job-form select:focus,.job-form textarea:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px #68f4d11f}
+.job-form [aria-invalid=true]{border-color:#ff7d78}
+.job-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.job-row.three{grid-template-columns:repeat(3,1fr)}
+.job-row.four{grid-template-columns:1fr 1fr 1fr 1fr}
+.job-form .job-confirm{display:flex;align-items:flex-start;gap:10px;font-weight:500;line-height:1.5}
+.job-confirm input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--mint)}
+.job-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.job-error{margin:0;padding:11px 14px;border-radius:10px;background:#ff7d7814;color:#ffaaa6;font-size:13.5px}
+.job-submit{justify-self:start}
+.job-fine{margin:0;color:var(--muted);font-size:12.5px}
+.job-done{max-width:640px;padding:40px 30px;border:1px solid #68f4d133;border-radius:18px;background:#68f4d108;text-align:center}
+.job-done svg{color:var(--mint)}
+.job-done h2{margin:14px 0 10px}
+.job-done p{color:var(--muted);line-height:1.7}
+.job-done a{display:inline-flex;align-items:center;gap:5px;color:var(--mint)}
+/* Your jobs */
+.my-jobs{display:grid;gap:10px;margin:20px 0 80px}
+.my-job{display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#0d1119}
+.my-job>div{display:grid;gap:3px;flex:1;min-width:0}
+.my-job small{color:var(--muted)}
+.job-status{padding:4px 10px;border-radius:20px;font:600 11px var(--font-mono);white-space:nowrap;background:#ffffff0d;color:#b9c4ce}
+.job-status.approved{background:#68f4d11a;color:var(--mint)}
+.job-status.pending{background:#ffca561a;color:#ffd77a}
+.job-status.rejected{background:#ff7d781a;color:#ffaaa6}
+.job-close{display:grid;gap:4px;justify-items:end}
+.job-close button{display:inline-flex;align-items:center;gap:6px;padding:8px 12px}
+.job-close small{color:#ffaaa6}
+/* Review */
+.job-review{margin:24px 0;padding:24px;border:1px solid var(--line);border-radius:16px;background:#0b0f16}
+.job-review-links{margin:10px 0 0;color:var(--muted);font-size:12.5px;word-break:break-all}
+.job-review-company{color:var(--muted);font-size:.5em;letter-spacing:0}
+.job-review-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.job-review-actions button{display:inline-flex;align-items:center;gap:7px}
+.job-reviewed{padding:14px 16px;border-radius:12px;background:#68f4d10f;color:#c9f7ec}
+.job-reviewed a{color:var(--mint)}
+.spin{animation:job-spin 1s linear infinite}
+@keyframes job-spin{to{transform:rotate(360deg)}}
+@media(max-width:860px){.job-layout{grid-template-columns:1fr}.job-apply{position:static}}
+@media(max-width:640px){.job-row,.job-row.three,.job-row.four{grid-template-columns:1fr}.job-card-date{position:static;margin-top:4px}.job-card{flex-wrap:wrap}.my-job{flex-wrap:wrap}.jobs-filters select{flex:1}}

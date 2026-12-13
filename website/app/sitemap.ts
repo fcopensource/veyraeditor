@@ -4,6 +4,8 @@ import {absolute} from '@/lib/site';
 import {allPosts} from '@/lib/blog';
 import {getLiveProducts} from '@/lib/catalog';
 import {JETBRAINS_PLUGINS} from '@/lib/jetbrains';
+import {databaseConfigured} from '@/lib/db';
+import {jobPath,openJobs} from '@/lib/jobs';
 
 export const revalidate=3600;
 
@@ -11,12 +13,16 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   const {extensions:EXTENSIONS}=await getLiveProducts();
   const release=await latestRelease();
   const updated=release?.publishedAt?new Date(release.publishedAt):new Date();
+  // Open jobs only; closed and expired ones drop out of the sitemap by themselves.
+  const jobs=databaseConfigured()?await openJobs({},200).catch(()=>[]):[];
   return [
     {url:absolute('/'),lastModified:updated,changeFrequency:'weekly',priority:1},
     {url:absolute('/download'),lastModified:updated,changeFrequency:'weekly',priority:0.9},
     {url:absolute('/jetbrains'),lastModified:updated,changeFrequency:'monthly',priority:0.7},
     ...JETBRAINS_PLUGINS.map(p=>({url:absolute(`/jetbrains/${p.slug}`),lastModified:new Date(p.released),changeFrequency:'monthly' as const,priority:0.7})),
     {url:absolute('/features'),lastModified:updated,changeFrequency:'monthly',priority:0.9},
+    {url:absolute('/jobs'),lastModified:jobs[0]?.approvedAt?new Date(jobs[0].approvedAt):updated,changeFrequency:'daily',priority:0.8},
+    ...jobs.map(job=>({url:absolute(jobPath(job)),lastModified:new Date(job.approvedAt||job.createdAt),changeFrequency:'weekly' as const,priority:0.6})),
     {url:absolute('/connect'),lastModified:new Date('2026-12-06'),changeFrequency:'monthly',priority:0.9},
     {url:absolute('/live-share-alternative'),lastModified:new Date('2026-12-12'),changeFrequency:'monthly',priority:0.9},
     {url:absolute('/facesync'),lastModified:new Date('2026-12-12'),changeFrequency:'monthly',priority:0.8},

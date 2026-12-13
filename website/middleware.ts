@@ -16,4 +16,4 @@ export function middleware(request:NextRequest){
   return NextResponse.json({error:'Cross-site requests are not allowed.'},{status:403});
 }
 
-export const config={matcher:['/api/auth/:path*','/api/account/:path*']};
+export const config={matcher:['/api/auth/:path*','/api/account/:path*','/api/jobs/:path*']};

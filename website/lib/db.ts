@@ -129,6 +129,34 @@ const SCHEMA=[
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY leads_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  /* Developer jobs (veyraeditor.com/jobs). Posted by signed-in employers, published only after review, open 30 days. */
+  `CREATE TABLE IF NOT EXISTS jobs (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'pending',
+    title VARCHAR(100) NOT NULL,
+    company VARCHAR(100) NOT NULL,
+    company_url VARCHAR(300) NOT NULL DEFAULT '',
+    workplace VARCHAR(10) NOT NULL,
+    job_type VARCHAR(12) NOT NULL,
+    level VARCHAR(8) NOT NULL,
+    city VARCHAR(80) NOT NULL DEFAULT '',
+    country VARCHAR(56) NOT NULL,
+    salary_min INT UNSIGNED NULL,
+    salary_max INT UNSIGNED NULL,
+    currency CHAR(3) NOT NULL DEFAULT '',
+    period VARCHAR(6) NOT NULL DEFAULT '',
+    tags VARCHAR(250) NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    apply_url VARCHAR(500) NOT NULL DEFAULT '',
+    apply_email VARCHAR(254) NOT NULL DEFAULT '',
+    review_token_hash CHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    approved_at DATETIME NULL,
+    expires_at DATETIME NULL,
+    KEY jobs_open (status,expires_at),
+    KEY jobs_user (user_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ];
 
 /** Create tables once per server process. */
