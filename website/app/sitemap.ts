@@ -2,6 +2,7 @@ import type {MetadataRoute} from 'next';
 import {latestRelease} from '@/lib/releases';
 import {absolute} from '@/lib/site';
 import {allPosts} from '@/lib/blog';
+import {radar} from '@/lib/hackathons';
 import {getLiveProducts} from '@/lib/catalog';
 import {JETBRAINS_PLUGINS} from '@/lib/jetbrains';
 
@@ -49,6 +50,8 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
     {url:absolute('/news'),lastModified:new Date((allPosts().find(post=>post.category==='Tech News')?.date||'2026-11-21')+'T12:00:00Z'),changeFrequency:'weekly',priority:0.8},
     {url:absolute('/blog'),lastModified:new Date(allPosts()[0]?.date||Date.now()),changeFrequency:'weekly',priority:0.8},
     ...allPosts().map(post=>({url:absolute(`/blog/${post.slug}`),lastModified:new Date(post.updated+'T12:00:00Z'),changeFrequency:'monthly' as const,priority:0.7})),
+    {url:absolute('/hackathons'),changeFrequency:'daily',priority:0.8},
+    ...radar().map(({l})=>({url:absolute(`/hackathons/${l.slug}`),lastModified:new Date(l.checked+'T12:00:00Z'),changeFrequency:'weekly' as const,priority:0.6})),
     {url:absolute('/contact'),changeFrequency:'yearly',priority:0.5},
     {url:absolute('/privacy'),changeFrequency:'yearly',priority:0.2},
     {url:absolute('/terms'),changeFrequency:'yearly',priority:0.2},
