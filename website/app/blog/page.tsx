@@ -1,34 +1,98 @@
 import type {Metadata} from 'next';
-import {OG_IMAGE} from '@/lib/site';
 import Link from 'next/link';
-import {ArrowRight,Rss} from 'lucide-react';
-import {ContentPage} from '@/components/ContentPage';
+import {notFound} from 'next/navigation';
+import {ArrowRight,Rss,Search} from 'lucide-react';
+import {Nav} from '@/components/Nav';
+import {Footer} from '@/components/Footer';
+import {Breadcrumbs} from '@/components/Breadcrumbs';
+import {Pagination,PostCard,categorySlug} from '@/components/PostCards';
 import {allPosts,formatDate} from '@/lib/blog';
+import {OG_IMAGE} from '@/lib/site';
+import './blog.css';
 
-export const metadata:Metadata={
-  title:'Blog: VS Code Guides, Tips and Engineering',
-  description:'Guides, product news and engineering notes from the Veyra team: switching from VS Code, TypeScript setup, privacy and how Veyra is built.',
-  alternates:{canonical:'/blog',types:{'application/rss+xml':'/blog/rss.xml'}},
-  openGraph:{images:[OG_IMAGE],url:'/blog',title:'The Veyra blog'},
-};
+/* The blog: category tabs, search, the newest stories up top, then 12 posts a page. */
+const PER_PAGE=12;
+type Params={page?:string;category?:string;q?:string};
 
-export default function Blog(){
-  const [featured,...rest]=allPosts();
-  return <ContentPage path="/blog" crumb="Blog" kicker="BLOG" title="Notes from the Veyra team."
-    intro={<>Guides, product news and how Veyra is built, plus <Link href="/news">developer tech news</Link>. <a href="/blog/rss.xml" className="rss-link"><Rss size={14}/>RSS</a></>}>
-    {featured&&<Link href={`/blog/${featured.slug}`} className="post-featured">
-      <span className="post-meta"><em>{featured.category}</em>{formatDate(featured.date)} · {featured.readingTime} min read</span>
-      <h2>{featured.title}</h2>
-      <p>{featured.description}</p>
-      <span className="card-link">Read the article <ArrowRight size={14}/></span>
-    </Link>}
-    <div className="post-grid">
-      {rest.map(post=><Link key={post.slug} href={`/blog/${post.slug}`} className="post-card">
-        <span className="post-meta"><em>{post.category}</em>{post.readingTime} min read</span>
-        <h3>{post.title}</h3>
-        <p>{post.description}</p>
-        <span className="post-date">{formatDate(post.date)}</span>
-      </Link>)}
+function select(params:Params){
+  const posts=allPosts();
+  const categories=[...new Set(posts.map(p=>p.category))].sort((a,b)=>posts.filter(p=>p.category===b).length-posts.filter(p=>p.category===a).length);
+  const category=categories.find(c=>categorySlug(c)===params.category)||null;
+  const q=(params.q||'').trim().slice(0,60);
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=posts.filter(p=>(!category||p.category===category)&&words.every(w=>`${p.title} ${p.description} ${p.keywords.join(' ')}`.toLowerCase().includes(w)));
+  const pages=Math.max(1,Math.ceil(matches.length/PER_PAGE));
+  const page=Number(params.page||1);
+  return {posts,categories,category,q,matches,pages,page:Number.isInteger(page)&&page>=1?page:NaN};
+}
+function href(category:string|null,page:number,q=''){
+  const sp=new URLSearchParams();
+  if(category) sp.set('category',categorySlug(category));
+  if(q) sp.set('q',q);
+  if(page>1) sp.set('page',String(page));
+  const s=sp.toString();return s?`/blog?${s}`:'/blog';
+}
+
+export async function generateMetadata({searchParams}:{searchParams:Promise<Params>}):Promise<Metadata>{
+  const {category,q,page,pages}=select(await searchParams);
+  const base=category?`${category} articles`:'Blog: VS Code Guides, Developer News and Engineering';
+  const title=page>1&&page<=pages?`${base} (page ${page})`:base;
+  return {
+    title,
+    description:category?`Every ${category} article from the Veyra team, newest first.`:'Guides, developer tech news and engineering notes from the Veyra team: VS Code tips, AI coding tools, TypeScript, Git and how Veyra is built.',
+    alternates:{canonical:q?'/blog':href(category,page>1?page:1),types:{'application/rss+xml':'/blog/rss.xml'}},
+    robots:q?{index:false,follow:true}:undefined,
+    openGraph:{images:[OG_IMAGE],url:'/blog',title:'The Veyra blog'},
+  };
+}
+
+export default async function Blog({searchParams}:{searchParams:Promise<Params>}){
+  const {posts,categories,category,q,matches,pages,page}=select(await searchParams);
+  if(Number.isNaN(page)||page>pages) notFound();
+  const showcase=page===1&&!category&&!q;
+  const top=showcase?matches.slice(0,3):[];
+  const list=showcase?matches.slice(3,PER_PAGE):matches.slice((page-1)*PER_PAGE,page*PER_PAGE);
+  const news=posts.filter(p=>p.category==='Tech News').length;
+  return <><Nav/><Breadcrumbs items={[{name:'Blog',path:'/blog'}]}/><main className="page-shell blog-shell"><div className="blog-wrap">
+    <header className="blog-hero">
+      <span className="blog-kicker"><i/>THE VEYRA BLOG</span>
+      <h1>Read what&apos;s changing<br/><em>in how we write code.</em></h1>
+      <p>Hands-on guides, developer tech news with links to every source, and notes on how Veyra is built. Written by developers, for developers.</p>
+      <div className="blog-stats">
+        <span><b>{posts.length}</b> articles</span><span><b>{news}</b> news stories</span>
+        <span>Updated <b>{formatDate(posts[0]?.date||'')}</b></span>
+        <a href="/blog/rss.xml"><Rss size={14}/>RSS feed</a>
+      </div>
+    </header>
+
+    <div className="blog-tools">
+      <nav className="blog-tabs" aria-label="Categories">
+        <Link className={!category?'on':''} href={href(null,1,q)}>All <small>{posts.length}</small></Link>
+        {categories.map(c=><Link key={c} className={category===c?'on':''} href={href(c,1,q)}>{c} <small>{posts.filter(p=>p.category===c).length}</small></Link>)}
+      </nav>
+      <form className="blog-search" action="/blog" method="get" role="search">
+        {category&&<input type="hidden" name="category" value={categorySlug(category)}/>}
+        <Search size={16}/><input name="q" defaultValue={q} placeholder="Search articles" aria-label="Search articles" maxLength={60}/>
+      </form>
     </div>
-  </ContentPage>;
+
+    {(q||category)&&<p className="blog-found">{matches.length} {matches.length===1?'article':'articles'}{q&&<> for “{q}”</>}{category&&<> in {category}</>} · <Link href="/blog">Show all</Link></p>}
+
+    {top.length>0&&<section className="blog-top" aria-label="Latest">
+      <PostCard post={top[0]} variant="lead"/>
+      <div className="blog-side">{top.slice(1).map(p=><PostCard key={p.slug} post={p} variant="side"/>)}</div>
+    </section>}
+
+    {matches.length===0?<div className="blog-empty"><h2>Nothing found.</h2><p>Try another word, or <Link href="/blog">browse every article</Link>.</p></div>
+    :<>
+      {showcase&&<div className="blog-section-head"><h2>More stories</h2><Link href="/news">All tech news <ArrowRight size={14}/></Link></div>}
+      <div className="blog-grid">{list.map(p=><PostCard key={p.slug} post={p}/>)}</div>
+      <Pagination page={page} pages={pages} href={n=>href(category,n,q)}/>
+    </>}
+
+    <section className="blog-follow">
+      <div><h2>Never miss a release.</h2><p>New articles land in the RSS feed the moment they&apos;re published. Add it to Feedly, Inoreader or any reader.</p></div>
+      <div><a className="primary" href="/blog/rss.xml"><Rss size={16}/>Subscribe by RSS</a><Link className="secondary" href="/news">Tech News</Link></div>
+    </section>
+  </div></main><Footer/></>;
 }
