@@ -34,6 +34,14 @@ export function TodoPanel({ root, generation, openFile, onCount }: Props) {
     return () => { stale = true; };
   }, [root, generation, refresh]);
 
+  // Scan again shortly after any file is saved, so a finished TODO disappears without pressing refresh.
+  useEffect(() => {
+    let timer = 0;
+    const saved = () => { clearTimeout(timer); timer = window.setTimeout(() => setRefresh(n => n + 1), 400); };
+    window.addEventListener("veyra-saved", saved);
+    return () => { clearTimeout(timer); window.removeEventListener("veyra-saved", saved); };
+  }, []);
+
   const counts = useMemo(() => {
     const map = new Map<Tag, number>();
     for (const hit of hits) map.set(todoTag(hit.text), (map.get(todoTag(hit.text)) || 0) + 1);
