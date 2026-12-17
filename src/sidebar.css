@@ -1,0 +1,100 @@
+/* The activity bar and side bar, laid out like VS Code: a flat 48px activity bar with an accent line
+   on the active view, a side bar joined to it, uppercase view titles and compact 22px tree rows.
+   Loaded after ide.css, so it only refines those two areas. */
+
+/* ── Activity bar ─────────────────────────────── */
+.app .activity {
+    flex: 0 0 48px;
+    width: 48px;
+    padding: 0;
+    gap: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--line)
+}
+.app .activity > button {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 0;
+    background: none
+}
+.app .activity > button:hover, .app .activity > button.selected { background: none }
+.app .activity .prism-icon { width: 24px; height: 24px }
+.app .activity .prism-face { color: var(--muted) }
+.app .activity .prism-face svg { width: 24px; height: 24px; stroke-width: 1.5 }
+.app .activity > button:hover .prism-face, .app .activity > button.selected .prism-face { color: var(--bright) }
+.app.light .activity > button.selected .prism-face { color: var(--bright) }
+.app .activity > button.selected:before {
+    content: "";
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    animation: none
+}
+
+/* ── Side bar ─────────────────────────────────── */
+.app .sidebar { border-radius: 0; border-right: 1px solid var(--line); background: var(--sidebar) }
+.app .activity + .sidebar, .app .sidebar + .resize-handle { margin-left: 0 }
+.app .sidebar-heading {
+    height: 35px;
+    padding: 0 8px 0 20px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    color: var(--text)
+}
+.app .sidebar-heading > span { animation: none }
+.app .sidebar-heading .icon-button { width: 22px; height: 22px; border-radius: 4px; color: var(--muted) }
+.app .sidebar-heading .icon-button:hover { background: var(--hover); color: var(--bright) }
+
+/* Folder header: bold, uppercase, its buttons appear while the side bar is hovered. */
+.app .workspace-section {
+    height: 22px;
+    margin: 0;
+    padding: 0 6px 0 2px;
+    border-radius: 0;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase
+}
+.app .workspace-section > span { gap: 2px }
+.app .workspace-section b { font-weight: 700; color: var(--text); text-transform: uppercase }
+.app .workspace-section .dimensional-icon, .app .workspace-section small { display: none }
+.app .workspace-section > div { opacity: 0; transition: opacity .1s }
+.app .sidebar:hover .workspace-section > div, .app .workspace-section:focus-within > div { opacity: 1 }
+.app .workspace-section button { width: 22px; height: 22px }
+.app .workspace-section button:hover { background: var(--hover); color: var(--bright) }
+
+/* Folders show only their chevron, as in VS Code's default icon theme. */
+.app .tree .dimensional-icon.is-folder { display: none }
+
+/* The side bar meets the editor directly: no gap and no rounded corner between them. */
+.app .sidebar + .resize-handle { flex: 0 0 4px; width: 4px; margin-right: -4px; position: relative; z-index: 2 }
+.app .workbench > .content { border-top-left-radius: 0; border-bottom-left-radius: 0 }
+
+/* Tree: flat 22px rows, full width, a soft selection with a focus outline like VS Code. */
+.app .explorer-entry, .app .explorer-entry.selected { margin: 0; margin-inline: 0; border-radius: 0; font-style: normal }
+.app .explorer-entry > .tree-row { height: 22px; font-size: 13px; gap: 6px }
+.app .explorer-entry:hover { background: var(--hover) }
+.app .explorer-entry.selected, .app .tree-row.active { background: var(--selection) }
+.app .explorer-entry.selected:focus-within { outline: 1px solid var(--accent); outline-offset: -1px }
+.app .tree-children { border-left-color: transparent }
+.app .sidebar:hover .tree-children { border-left-color: var(--line) }
+
+/* Outline: a collapsible section header, like the folder header. */
+.app .outline { border-top: 1px solid var(--line) }
+.app .outline-heading {
+    height: 22px;
+    padding: 0 6px 0 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    color: var(--text)
+}
+.app .outline button { height: 22px; border-radius: 0 }
