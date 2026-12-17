@@ -226,7 +226,8 @@ test("folder actions, workspace-root reset and compact explorer remain usable",a
   await page.getByRole("button",{name:"Create",exact:true}).click();
   await expect(page.locator('.tree-row[title="src/nested/inside"]')).toBeVisible();
 
-  await page.getByRole("button",{name:"Select workspace root",exact:true}).click();
+  // Clicking empty space in the Explorer selects the project root, as in VS Code.
+  await page.locator(".tree").dispatchEvent("click");
   await page.getByTitle("New file · ⌘N").click();
   await page.getByRole("textbox",{name:"New file",exact:true}).fill("root-notes.md");
   await page.getByRole("button",{name:"Create",exact:true}).click();

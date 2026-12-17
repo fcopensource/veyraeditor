@@ -199,6 +199,8 @@ async function main(){
   console.log(`Model ${MODEL}, ${posts.length} existing posts, writing up to ${COUNT}.`);
   const stories=await pickStories(posts);
   console.log(`Candidate stories: ${stories.length}`);
+  // Warnings show on the run page and in the public API, so a quiet day is easy to tell apart from a broken bot.
+  if(!stories.length)console.log('::warning title=No candidate stories::The bot found no new stories today (all already covered, or the search returned nothing).');
   stories.forEach((story,i)=>console.log(`  ${i+1}. ${story.headline} — ${story.official_urls[0]}`));
 
   const written=[];
@@ -213,6 +215,7 @@ async function main(){
       console.log(`Wrote ${slug}.md (${article.words} words)`);
     }catch(error){
       console.log(`Skipped "${story.headline}": ${error.message}`);
+      console.log(`::warning title=Skipped a story::${String(story.headline).replace(/[\r\n]+/g,' ')}: ${String(error.message).replace(/[\r\n]+/g,' ').slice(0,300)}`);
     }
   }
 
@@ -222,6 +225,7 @@ async function main(){
   writeFileSync(SUMMARY_FILE,summary);
   if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`count=${written.length}\ntitles=${written.map(item=>item.title).join('; ').replace(/\n/g,' ')}\n`);
   console.log(`Done: ${written.length} new post(s).`);
+  if(!written.length&&stories.length)console.log(`::warning title=No posts written::${stories.length} candidate stories, none passed the checks. See the "Skipped a story" warnings for why.`);
 }
 
 export {check,readPosts,slugFor};

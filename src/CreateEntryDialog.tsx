@@ -1,7 +1,11 @@
 import { useRef, useState } from "react";
-import { FilePlus2, FolderPlus, ChevronRight, CircleAlert, X } from "lucide-react";
+import { ChevronRight, CircleAlert, CornerDownLeft, FilePlus2, FolderPlus, X } from "lucide-react";
+import { DimensionalIcon } from "./DimensionalIcon";
+import "./create-entry.css";
 
 type Props = { directory: boolean; parent: string; project: string; onCreate: (path: string) => Promise<void>; onClose: () => void };
+
+/** New file / New folder: a compact quick input near the top of the window, like VS Code's. */
 export function CreateEntryDialog({ directory, parent, project, onCreate, onClose }: Props) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -17,21 +21,35 @@ export function CreateEntryDialog({ directory, parent, project, onCreate, onClos
     try { await onCreate(path); onClose(); } catch (e) { setError(String(e)); }
     finally { submitting.current = false; setWorking(false); }
   }
-  return <div className="overlay creation-overlay" onKeyDown={e => { if (e.key === "Escape" && !working) { e.stopPropagation(); onClose(); } }}>
-    <form className="dialog creation-dialog" role="dialog" aria-modal="true" aria-labelledby="creation-title" onKeyDown={e => {
+  const typed = name.trim();
+  return <div className="overlay creation-overlay quick-create-overlay" onMouseDown={() => { if (!working) onClose(); }} onKeyDown={e => { if (e.key === "Escape" && !working) { e.stopPropagation(); onClose(); } }}>
+    <form className="dialog quick-create" role="dialog" aria-modal="true" aria-labelledby="creation-title" onMouseDown={e => e.stopPropagation()} onKeyDown={e => {
       if (e.key !== "Tab") return;
       const controls = e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)');
       const first = controls[0], last = controls[controls.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
       if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
     }} onSubmit={e => { e.preventDefault(); void submit(); }}>
-      <header><span className="creation-icon">{directory ? <FolderPlus size={23} /> : <FilePlus2 size={23} />}</span><div><small>BUILD YOUR WORKSPACE</small><h2 id="creation-title">{label}</h2></div><button type="button" title="Cancel creation" disabled={working} onClick={onClose}><X size={17} /></button></header>
-      <div className="creation-location"><span>Create in</span><b>{project}</b><ChevronRight size={12} /><code>{parent || "Project root"}</code></div>
-      <label className="creation-name">{directory ? "Folder name" : "File name"}<input autoFocus aria-label={label} autoComplete="off" spellCheck={false} value={name} disabled={working} placeholder={directory ? "components/ui" : "components/Button.tsx"} onChange={e => { setName(e.target.value); setError(""); }} aria-describedby="creation-help" aria-invalid={!!error} /></label>
-      <p id="creation-help">Use / to create nested folders. Missing parent folders are created for you.</p>
-      <div className="creation-preview"><span>DESTINATION</span><code>{project}/{path || "…"}{directory ? "/" : ""}</code></div>
-      {error && <p className="creation-error" role="alert"><CircleAlert size={15} />{error}</p>}
-      <footer><small>Existing files are never overwritten.</small><button className="secondary" type="button" disabled={working} onClick={onClose}>Cancel</button><button className="primary" type="submit" disabled={working || !name.trim()}>{working ? "Creating…" : "Create"}</button></footer>
+      <header>
+        {directory ? <FolderPlus size={15} /> : <FilePlus2 size={15} />}
+        <h2 id="creation-title">{label}</h2>
+        <span className="quick-create-where">Create in <b>{project}</b>{parent && <><ChevronRight size={11} /><code>{parent}</code></>}</span>
+        <button type="button" title="Cancel creation" aria-label="Cancel creation" disabled={working} onClick={onClose}><X size={15} /></button>
+      </header>
+      <div className={"quick-create-field" + (error ? " invalid" : "")}>
+        <span className="quick-create-icon" aria-hidden="true">{typed ? <DimensionalIcon path={typed.split("/").pop() || typed} directory={directory} /> : directory ? <FolderPlus size={15} /> : <FilePlus2 size={15} />}</span>
+        <input autoFocus aria-label={label} autoComplete="off" spellCheck={false} value={name} disabled={working}
+          placeholder={directory ? "Folder name, e.g. components/ui" : "File name, e.g. components/Button.tsx"}
+          onChange={e => { setName(e.target.value); setError(""); }} aria-describedby="creation-help" aria-invalid={!!error} />
+      </div>
+      {error && <p className="quick-create-error" role="alert"><CircleAlert size={13} />{error}</p>}
+      <footer>
+        <code id="creation-help" title="Use / for nested folders. Missing folders are created, and existing files are never overwritten.">
+          {project}/{parent && <span>{parent}/</span>}{typed ? <b>{name}{directory ? "/" : ""}</b> : <i>{directory ? "folder" : "file"} name · use / for folders</i>}
+        </code>
+        <kbd>Esc</kbd>
+        <button className="primary" type="submit" disabled={working || !typed}>{working ? "Creating…" : <><CornerDownLeft size={12} />Create</>}</button>
+      </footer>
     </form>
   </div>;
 }

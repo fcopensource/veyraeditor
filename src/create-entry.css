@@ -1,0 +1,129 @@
+/* New file / New folder: a compact quick input near the top of the window, in the Veyra theme. */
+.app .overlay.quick-create-overlay { align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; background: #0006 }
+
+.app .dialog.quick-create {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, 100%);
+    padding: 0;
+    overflow: hidden;
+    background: var(--card);
+    border: 1px solid #43454a;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px #0009, 0 0 0 1px #ffffff08 inset;
+    animation: quick-create-in .14s ease-out
+}
+.app.light .dialog.quick-create { border-color: #dfe1e5; box-shadow: 0 18px 50px #0003 }
+@keyframes quick-create-in { from { opacity: 0; transform: translateY(-6px) scale(.985) } }
+@media (prefers-reduced-motion: reduce) { .app .dialog.quick-create { animation: none } }
+
+/* Title row: what is being made and where. */
+.quick-create > header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 6px 0 14px;
+    color: var(--accent)
+}
+.quick-create > header h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--bright); white-space: nowrap }
+.quick-create-where {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden
+}
+.quick-create-where b { font-weight: 500; color: var(--text) }
+.quick-create-where code { overflow: hidden; text-overflow: ellipsis; font: 12px "JetBrains Mono", Menlo, monospace; color: var(--accent) }
+.quick-create > header button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted)
+}
+.quick-create > header button:hover { background: var(--hover); color: var(--bright) }
+
+/* The input, with a file icon that follows what you type. */
+.quick-create-field {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0 10px;
+    padding: 0 12px;
+    height: 40px;
+    background: var(--editor);
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)
+}
+.quick-create-field.invalid { border-color: #e5534b; box-shadow: 0 0 0 3px #e5534b33 }
+.quick-create-icon { display: grid; place-items: center; width: 16px; flex-shrink: 0; color: var(--muted) }
+.quick-create-icon .dimensional-icon { transform: none }
+.app .quick-create-field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    font: 13.5px "JetBrains Mono", Menlo, monospace;
+    color: var(--bright)
+}
+.app .quick-create-field input:focus-visible { outline: 0 }
+.quick-create-field input::placeholder { color: var(--muted); font-family: Inter, "Segoe UI", sans-serif }
+
+.app .quick-create-error { display: flex; align-items: flex-start; gap: 6px; margin: 8px 12px 0; font-size: 12px; line-height: 1.4; color: #f0817b }
+.quick-create-error svg { flex-shrink: 0; margin-top: 1px }
+
+/* Footer: the full destination, then Esc and Create. */
+.quick-create > footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 10px 10px 14px
+}
+.quick-create > footer code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 12px "JetBrains Mono", Menlo, monospace;
+    color: var(--muted)
+}
+.quick-create > footer code b { font-weight: 500; color: var(--bright) }
+.quick-create > footer code i { font: italic 12px Inter, "Segoe UI", sans-serif }
+.quick-create > footer kbd {
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    font: 11px Inter, "Segoe UI", sans-serif;
+    color: var(--muted)
+}
+.app .quick-create > footer .primary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12.5px
+}
+.app .quick-create > footer .primary:disabled { cursor: default }
+/* Create keeps the theme's neutral primary button: soft white, dark text. */
+
+/* Stronger than the app's general input styles: the field itself draws the border and focus ring. */
+.app .dialog.quick-create .quick-create-field input,
+.app .dialog.quick-create .quick-create-field input:focus { border: 0; outline: 0; box-shadow: none; background: transparent }
