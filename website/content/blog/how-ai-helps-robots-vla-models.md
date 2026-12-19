@@ -68,7 +68,7 @@ The progress is real, and so are the limits:
 
 Near-term robots will not be butlers. They will do narrow, repetitive work in places built for it, with a person nearby: sorting parts, packing boxes, loading machines.
 
-For developers, the door is open wider than you might think. You can [train a small robot arm at home](/blog/train-robot-arm-lerobot-beginners) with open-source tools, or [give a robot eyes through an API](/blog/gemini-robotics-er-2-api-guide) without owning a robot at all.
+For developers, the door is open wider than you might think. You can [train a small robot arm at home](/blog/train-robot-arm-lerobot-beginners) with open-source tools, or [give a robot eyes through an API](/blog/gemini-robotics-er-2-api-guide) without owning a robot at all. For what may come next, see [GPT-6.3 Astra and robots](/blog/gpt-6-3-astra-robotics-future).
 
 ## Sources
 

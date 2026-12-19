@@ -1,5 +1,5 @@
 ---
-title: "GPT-6.3 Astra pricing explained: what real coding tasks cost and how to cut the bill"
+title: GPT-6.3 Astra pricing explained: what real coding tasks cost and how to cut the bill
 description: GPT-6.3 Astra pricing in plain numbers, with the long-context rule, Batch, Fast mode, Codex plans and worked coding examples that show how to cut the bill.
 date: 2026-12-18
 category: Guides
