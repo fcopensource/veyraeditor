@@ -53,7 +53,7 @@ ChatGPT still has the widest feature set and the most generous free text chat. O
 
 **Best for:** writing, long documents and serious coding work.
 
-Anthropic's lineup is Claude Fable 5.2 for the hardest reasoning and long agentic tasks, Opus 5.5 as the recommended default, Sonnet 5.5 for speed and Haiku 5.5 for high-volume work. In OpenAI's own benchmark table, Fable 5.2 slightly beats GPT-6.3 Astra on the AA Intelligence Index v5.0.2 (64.8 vs 64.0). Our [Fable 5.2 coverage](/blog/claude-november-2026-fable-5-2) explains the model in detail.
+Anthropic's lineup is Claude Fable 5.2 for the hardest reasoning and long agentic tasks, Opus 5.5 as the recommended default, Sonnet 5.5 for speed and Haiku 5.5 for high-volume work. In OpenAI's own benchmark table, Fable 5.2 slightly beats GPT-6.3 Astra on the AA Intelligence Index v5.0.2 (64.8 vs 64.0). Our guide to [the latest Claude models](/blog/latest-claude-models-compared) helps you choose between them.
 
 **Features.** Pro ($20 monthly, or $17 a month billed annually) adds Claude Code, Research, unlimited projects, Claude in Chrome and Microsoft 365 integrations. Fable is available on Pro only through paid usage credits. Max ($100) and Ultra ($200) include Fable up to half of weekly limits.
 
