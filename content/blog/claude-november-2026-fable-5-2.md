@@ -90,7 +90,7 @@ Anthropic suggests self-hosting only if you must store agent data yourself or ro
 - **On Sonnet 4.5 or Opus 4.5?** Sonnet 4.5 requests already fail on the API; plan the Opus 4.5 move before January 22.
 - **Worried about leaked keys?** IP allowlisting is a cheap extra layer. See our guide to [keeping secrets out of AI tools](/blog/keeping-secrets-out-of-ai).
 
-For Anthropic's December developer news, see [Claude Code in December 2026](/blog/claude-code-december-2026-updates).
+To pick between Fable, Opus, Sonnet and Haiku, see [the latest Claude models compared](/blog/latest-claude-models-compared). For Anthropic's December developer news, see [Claude Code in December 2026](/blog/claude-code-december-2026-updates).
 
 ## Sources
 
