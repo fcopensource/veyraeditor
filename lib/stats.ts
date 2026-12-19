@@ -67,6 +67,21 @@ export async function appDownloads(): Promise<number> {
   } catch { return 0; }
 }
 
+/** GitHub stars are shown once they reach this: below it, the home page asks for a star without a number. */
+export const SHOW_STARS_FROM = 50;
+/** The repository's GitHub stars, or 0 when GitHub can't be reached. Never holds the page open for long. */
+export async function githubStars(): Promise<number> {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${REPO}`, {
+      headers: { Accept: "application/vnd.github+json", ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) },
+      next: { revalidate: HOUR },
+      signal: AbortSignal.timeout(3500),
+    });
+    const stars = response.ok ? (await response.json()).stargazers_count : 0;
+    return typeof stars === "number" ? stars : 0;
+  } catch { return 0; }
+}
+
 export interface Stats { perExtension: Record<string, number>; extensions: number; app: number; total: number }
 /** Installs per extension (Marketplace + Open VSX), and the totals. */
 export async function stats(): Promise<Stats> {
