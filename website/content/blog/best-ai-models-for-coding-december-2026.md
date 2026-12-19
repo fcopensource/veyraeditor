@@ -51,7 +51,7 @@ The list price is $8 per million input tokens and $40 per million output, but re
 
 Fable 5.2 is second on Vals AI's Terminal-Bench 4.1 board at 66.16%, and first on the Artificial Analysis Intelligence Index at 65. Anthropic reports 49.1% on FrontierCode 2.0 at xhigh effort, which it calls "the highest score of any released model we've tested," and 69.9% on FrontierSWE v2, ahead of GPT-6 Astra (65.5%) and Gemini 4 Carbon (61.2%) in its table. Those comparisons predate GPT-6.3 Astra.
 
-The catch is cost. On Vals AI it costs $14.56 per test and takes about 55 minutes per test, against $5.53 and about 33 minutes for GPT-6.3 Astra. Token prices match Astra at $8 / $40, but Claude's 1M context has no long-context surcharge, and cache reads cost only $0.20 per million. For background and the breaking changes, see [our Fable 5.2 coverage](/blog/claude-november-2026-fable-5-2).
+The catch is cost. On Vals AI it costs $14.56 per test and takes about 55 minutes per test, against $5.53 and about 33 minutes for GPT-6.3 Astra. Token prices match Astra at $8 / $40, but Claude's 1M context has no long-context surcharge, and cache reads cost only $0.20 per million. For background and the breaking changes, see [our Fable 5.2 coverage](/blog/claude-november-2026-fable-5-2). To choose within the Claude family, see [the latest Claude models compared](/blog/latest-claude-models-compared).
 
 ## 3. Gemini 4 Neon (Google)
 
