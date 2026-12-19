@@ -157,6 +157,7 @@ a.card:hover{transform:translateY(-3px)}
 .post-toc strong{margin-bottom:8px;color:#dce5ea;font:600 10px var(--font-mono);letter-spacing:1.5px}
 .post-toc a{padding:6px 10px;border-left:2px solid #ffffff12;color:var(--muted);font-size:13px;line-height:1.4}
 .post-toc a:hover{border-left-color:var(--mint);color:#fff}
+.post-cover{display:block;width:100%;max-width:1120px;height:auto;margin:0 auto 48px;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 80px #0009}
 .post-body{max-width:760px;color:#b7c3ce;font-size:17px;line-height:1.8}
 .post-body h2{margin:44px 0 12px;color:var(--text);font-size:28px;letter-spacing:-.8px;scroll-margin-top:100px}
 .post-body h3{margin:30px 0 8px;color:var(--text);font-size:20px;scroll-margin-top:100px}

@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import {ArrowRight,ArrowUpRight,BookOpen,ChevronLeft,ChevronRight,Cpu,Newspaper,Rocket,ShieldCheck,Sparkles} from 'lucide-react';
+import {ArrowRight,ArrowUpRight,BookOpen,Bot,ChevronLeft,ChevronRight,Cpu,Newspaper,Rocket,ShieldCheck,Sparkles} from 'lucide-react';
 import {allPosts,formatDate,type Post} from '@/lib/blog';
 
-/* Blog cards with generated covers. Posts have no images, so each cover is drawn from the post itself:
+/* Blog cards. A post with an `image` shows it; for the rest the cover is drawn from the post itself:
    the category picks the colours and icon, and the slug decides where the light falls and which pattern shows,
    so no two covers look the same. */
 
@@ -12,6 +12,7 @@ const THEMES:Record<string,{hues:[number,number];icon:typeof Newspaper;verb:stri
   Product:{hues:[8,38],icon:Rocket,verb:'ship'},
   Engineering:{hues:[262,300],icon:Cpu,verb:'build'},
   Security:{hues:[350,20],icon:ShieldCheck,verb:'audit'},
+  Robotics:{hues:[170,28],icon:Bot,verb:'move'},
 };
 const theme=(category:string)=>THEMES[category]||{hues:[160,262] as [number,number],icon:Sparkles,verb:'read'};
 
@@ -24,6 +25,8 @@ function issue(slug:string){const posts=allPosts();const i=posts.findIndex(p=>p.
 export const categorySlug=(category:string)=>category.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 
 export function PostCover({post,large=false}:{post:Post;large?:boolean}){
+  // Decorative here: the card's title says the same. The article page shows the image with its alt text.
+  if(post.image) return <div className="pc-cover pc-photo"><img src={post.image} alt="" width={1600} height={900} loading={large?'eager':'lazy'} decoding="async"/></div>;
   const t=theme(post.category),s=seed(post.slug),Icon=t.icon;
   const pick=(n:number,shift:number)=>(s>>>shift)%n;
   const style={
