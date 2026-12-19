@@ -7,13 +7,17 @@ import {marked} from 'marked';
      title: …            description: …        date: 2026-10-01
      category: Guides    readingTime: 6
      updated: 2026-10-05 (optional)   keywords: a, b, c (optional)
+     image: /blog/covers/<slug>.jpg   imageAlt: what it shows (optional cover, 1600×900 JPG)
      ---
    Add a file to publish a post; pages, sitemap and RSS pick it up at build time. */
 
-export type Post={slug:string;title:string;description:string;date:string;updated:string;category:string;readingTime:number;keywords:string[];html:string;headings:{id:string;text:string}[]};
+export type Post={slug:string;title:string;description:string;date:string;updated:string;category:string;readingTime:number;keywords:string[];image:string;imageAlt:string;html:string;headings:{id:string;text:string}[]};
 const DIR=path.join(process.cwd(),'content','blog');
 
 const slugify=(text:string)=>text.toLowerCase().replace(/<[^>]+>/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+/** Heading HTML as plain text: the table of contents is escaped again by React, so "don&#39;t" must become "don't" first. */
+const plain=(html:string)=>html.replace(/<[^>]+>/g,'').replace(/&(lt|gt|quot|#39|amp);/g,(_,name:string)=>({lt:'<',gt:'>',quot:'"','#39':"'",amp:'&'}[name]!));
 
 /** Reading time from the actual text (about 220 words a minute; code counts as words too), so it can't drift from the post. */
 const minutesToRead=(markdown:string)=>Math.max(2,Math.round(markdown.split(/\s+/).filter(w=>/[A-Za-z0-9]/.test(w)).length/220));
@@ -29,7 +33,7 @@ function parse(slug:string,raw:string):Post{
   renderer.heading=({tokens,depth})=>{
     const inner=marked.Parser.parseInline(tokens);
     const id=slugify(inner);
-    if(depth===2)headings.push({id,text:inner.replace(/<[^>]+>/g,'')});
+    if(depth===2)headings.push({id,text:plain(inner)});
     return `<h${depth} id="${id}">${inner}</h${depth}>`;
   };
   // External links open in a new tab; internal ones stay on the site.
@@ -41,7 +45,7 @@ function parse(slug:string,raw:string):Post{
   const html=marked.parse(match[2],{async:false,gfm:true,renderer}) as string;
   const date=meta.date||'2026-01-01';
   return {slug,title:meta.title||slug,description:meta.description||'',date,updated:meta.updated||date,category:meta.category||'News',readingTime:minutesToRead(match[2]),
-    keywords:(meta.keywords||'').split(',').map(k=>k.trim()).filter(Boolean),html,headings};
+    keywords:(meta.keywords||'').split(',').map(k=>k.trim()).filter(Boolean),image:meta.image||'',imageAlt:meta.imageAlt||'',html,headings};
 }
 
 let cache:Post[]|null=null;

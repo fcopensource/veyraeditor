@@ -38,7 +38,7 @@ export default async function BlogPost({params}:Params){
   const index=posts.findIndex(item=>item.slug===post.slug);
   const newer=posts[index-1],older=posts[index+1];
   const article={'@context':'https://schema.org','@type':post.category==='Tech News'?'NewsArticle':'BlogPosting',headline:post.title,description:post.description,datePublished:post.date,dateModified:post.updated,
-    mainEntityOfPage:absolute(`/blog/${post.slug}`),image:absolute(`/blog/${post.slug}/opengraph-image`),articleSection:post.category,
+    mainEntityOfPage:absolute(`/blog/${post.slug}`),image:post.image?[absolute(post.image),absolute(`/blog/${post.slug}/opengraph-image`)]:absolute(`/blog/${post.slug}/opengraph-image`),articleSection:post.category,
     ...(post.keywords.length?{keywords:post.keywords.join(', ')}:{}),wordCount:post.html.replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length,inLanguage:'en',
     author:{'@type':'Organization',name:'Veyra',url:absolute('/')},publisher:{'@id':absolute('/#organization')}};
   return <><Nav/><Breadcrumbs items={[post.category==='Tech News'?{name:'Tech News',path:'/news'}:{name:'Blog',path:'/blog'},{name:post.title,path:`/blog/${post.slug}`}]}/>
@@ -51,6 +51,7 @@ export default async function BlogPost({params}:Params){
           <h1>{post.title}</h1>
           <p>{post.description}</p>
         </header>
+        {post.image&&<img className="post-cover" src={post.image} alt={post.imageAlt} width={1600} height={900} fetchPriority="high"/>}
         <div className="post-layout">
           {post.headings.length>2&&<nav className="post-toc" aria-label="In this article"><strong>IN THIS ARTICLE</strong>{post.headings.map(h=><a key={h.id} href={`#${h.id}`}>{h.text}</a>)}</nav>}
           <div className="post-body" dangerouslySetInnerHTML={{__html:post.html}}/>
