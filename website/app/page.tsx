@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Apple, ArrowRight, Braces, Check, Command, FolderGit2, Github, HeartPulse, KeyRound,
-  ListTodo, LockKeyhole, Monitor, Store, Search, Wrench, RefreshCw, Sparkles, Terminal, TerminalSquare, Zap,
+  ListTodo, LockKeyhole, Monitor, Store, Search, Wrench, RefreshCw, Sparkles, Star, Terminal, TerminalSquare, Zap,
 } from "lucide-react";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
@@ -16,11 +16,12 @@ import { PlatformMarquee } from "@/components/PlatformMarquee";
 import "./flightcoders/flightcoders.css";
 import { installerSizes, latestRelease } from "@/lib/releases";
 import type { Metadata } from "next";
-import { DESCRIPTION, FAQ, MS_STORE_URL, PRODUCT_NAME, TAGLINE } from "@/lib/site";
+import { DESCRIPTION, FAQ, GITHUB_URL, MS_STORE_URL, PRODUCT_NAME, TAGLINE } from "@/lib/site";
 import "./where-we-ship.css";
+import "./star-band.css";
 import { allPosts, formatDate } from "@/lib/blog";
 import { getLiveProducts } from "@/lib/catalog";
-import { SHOW_INSTALLS_FROM, compact, extensionName, installsLabel, roundedDown, stats } from "@/lib/stats";
+import { SHOW_INSTALLS_FROM, SHOW_STARS_FROM, compact, extensionName, githubStars, installsLabel, roundedDown, stats } from "@/lib/stats";
 
 export const revalidate = 300;
 // A page's openGraph replaces the layout's, so the home page repeats the title and description for link previews.
@@ -40,7 +41,7 @@ const features = [
 const flowHighlights = ["Shift Shift", "Ctrl+E", "Recent Projects", "TODO window", "Command palette"];
 
 export default async function Home() {
-  const [release, { extensions: EXTENSIONS }] = await Promise.all([latestRelease(), getLiveProducts()]);
+  const [release, { extensions: EXTENSIONS }, stars] = await Promise.all([latestRelease(), getLiveProducts(), githubStars()]);
   const version = release?.version ? `v${release.version}` : "preview";
   const sizes = installerSizes(release);
   const numbers = await stats();
@@ -156,6 +157,17 @@ export default async function Home() {
               </article>
             ))}
           </div>
+        </section>
+
+        <section className="star-band" data-reveal aria-labelledby="star-title">
+          <span className="star-mark" aria-hidden="true"><Star size={30} /></span>
+          <div className="star-copy">
+            <h2 id="star-title">Like Veyra? Give it a star.</h2>
+            <p>Veyra is free and open source. A GitHub star takes a few seconds and helps other developers find it.</p>
+          </div>
+          <a className="star-button" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+            <Github size={18} />Star on GitHub{stars >= SHOW_STARS_FROM && <b>{compact(stars)}</b>}
+          </a>
         </section>
 
         <section className="platforms" data-reveal>

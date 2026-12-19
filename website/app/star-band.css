@@ -1,0 +1,14 @@
+/* The home page's "Star us on GitHub" band. */
+.star-band{--star:#ffc857;position:relative;display:flex;align-items:center;gap:24px;max-width:1120px;margin:0 auto 120px;padding:26px clamp(20px,4vw,36px);border:1px solid #ffc85733;border-radius:20px;background:radial-gradient(420px 200px at 0 0,#ffc8571a,transparent 70%),linear-gradient(160deg,#111722,#0a0e15)}
+.star-mark{display:grid;place-items:center;flex:none;width:64px;height:64px;border:1px solid #ffc85740;border-radius:18px;background:#ffc85714;color:var(--star)}
+.star-mark svg{transition:transform .35s ease,fill .2s}
+.star-band:hover .star-mark svg{fill:var(--star);transform:rotate(72deg) scale(1.1)}
+.star-copy{flex:1;min-width:0}
+.star-copy h2{margin:0 0 6px;font-size:clamp(21px,2.4vw,28px);letter-spacing:-.8px}
+.star-copy p{margin:0;color:#97a4b1;font-size:14.5px;line-height:1.65}
+.star-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:none;padding:14px 22px;border-radius:12px;background:var(--star);color:#1a1405;font-size:14.5px;font-weight:700;transition:transform .15s,box-shadow .2s}
+.star-button:hover{transform:translateY(-2px);box-shadow:0 12px 30px #ffc85733}
+.star-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.star-button b{padding-left:10px;border-left:1px solid #1a140540}
+@media(max-width:760px){.star-band{flex-direction:column;align-items:stretch;gap:16px;margin-inline:18px;margin-bottom:80px;text-align:center}.star-mark{align-self:center}}
+@media(prefers-reduced-motion:reduce){.star-mark svg,.star-button{transition:none}.star-band:hover .star-mark svg,.star-button:hover{transform:none}}
