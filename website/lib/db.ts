@@ -129,6 +129,22 @@ const SCHEMA=[
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY leads_created (created_at)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  // Payments through Dodo Payments (/pay). A row is written when checkout starts; the webhook fills in the result.
+  `CREATE TABLE IF NOT EXISTS payments (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    checkout_session_id VARCHAR(64) NOT NULL DEFAULT '',
+    payment_id VARCHAR(64) NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'started',
+    amount INT UNSIGNED NOT NULL,
+    currency CHAR(3) NOT NULL DEFAULT 'USD',
+    name VARCHAR(100) NOT NULL DEFAULT '',
+    email VARCHAR(254) NOT NULL DEFAULT '',
+    note VARCHAR(500) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY payments_payment (payment_id),
+    KEY payments_created (created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
 ];
 
 /** Create tables once per server process. */

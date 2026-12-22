@@ -1,6 +1,6 @@
 import type {Metadata} from 'next';
 import Link from 'next/link';
-import {ArrowRight,Briefcase,Bug,LockKeyhole,Mail,PenLine,ShieldAlert} from 'lucide-react';
+import {ArrowRight,Briefcase,Bug,CreditCard,LockKeyhole,Mail,PenLine,ShieldAlert} from 'lucide-react';
 import {ContentPage} from '@/components/ContentPage';
 import {CONTACT_EMAIL,GITHUB_URL,OG_IMAGE} from '@/lib/site';
 
@@ -32,6 +32,7 @@ export default function Contact(){
         <a className="card" href={GITHUB_URL+'/issues/new'}><Bug/><h3>Report a bug</h3><p>Open an issue on GitHub with the steps to reproduce it, your operating system and the Veyra version.</p><span className="card-link">Open an issue <ArrowRight size={14}/></span></a>
         <Link className="card" href="/security"><ShieldAlert/><h3>Security issues</h3><p>Please don&apos;t post security problems publicly. Our security page explains how to report them privately.</p><span className="card-link">Security policy <ArrowRight size={14}/></span></Link>
         <Link className="card" href="/flightcoders"><Briefcase/><h3>Work with us</h3><p>FlightCoders builds web, mobile and desktop software for clients.</p><span className="card-link">Hire FlightCoders <ArrowRight size={14}/></span></Link>
+        <Link className="card" href="/pay"><CreditCard/><h3>Pay or support us</h3><p>Pay an invoice from us, or say thanks for Veyra with any amount, by card or UPI.</p><span className="card-link">Go to payments <ArrowRight size={14}/></span></Link>
       </div>
     </section>
 
