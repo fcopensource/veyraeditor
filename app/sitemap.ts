@@ -53,6 +53,7 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
     {url:absolute('/hackathons'),changeFrequency:'daily',priority:0.8},
     ...radar().map(({l})=>({url:absolute(`/hackathons/${l.slug}`),lastModified:new Date(l.checked+'T12:00:00Z'),changeFrequency:'weekly' as const,priority:0.6})),
     {url:absolute('/contact'),changeFrequency:'yearly',priority:0.5},
+    {url:absolute('/pay'),changeFrequency:'yearly',priority:0.4},
     {url:absolute('/privacy'),changeFrequency:'yearly',priority:0.2},
     {url:absolute('/terms'),changeFrequency:'yearly',priority:0.2},
   ];
