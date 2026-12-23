@@ -14,7 +14,7 @@ const TOKENS:[string,string][]=[
 ];
 
 type Seg=[string,string];
-// The program the holographic editor types: plain code, written by hand (Veyra has no AI).
+// The program the holographic editor types: plain code, written by hand.
 // Line 5's tail is an IntelliSense completion accepted with Tab.
 const PROGRAM:Seg[][]=[
   [['import ',VIOLET],['{ serve } ',TEXT],['from ',VIOLET],['"./server"',MINT],[';',TEXT]],

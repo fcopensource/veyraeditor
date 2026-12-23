@@ -7,7 +7,7 @@ import {GITHUB_URL} from '@/lib/site';
 
 export const metadata:Metadata={
   title:'About Veyra: an Open-Source, Local-First Code Editor',
-  description:'Why Veyra exists: a fast, private, open-source code editor with no AI and no tracking. Our principles, how Veyra is built, and how to get in touch or contribute.',
+  description:'Why Veyra exists: a fast, open-source AI code editor with Claude Code built in and no tracking. Our principles, how Veyra is built, and how to get in touch or contribute.',
   alternates:{canonical:'/about'},
   openGraph:{images:[OG_IMAGE],url:'/about',title:'About Veyra'},
 };
@@ -26,7 +26,7 @@ export default function About(){
       <div className="visual" aria-hidden="true">
         <small>veyra · principles.md</small>
         <b>1.</b> Your code stays on your machine.<br/>
-        <b>2.</b> No AI, no telemetry, no tracking.<br/>
+        <b>2.</b> AI built in, no telemetry, no tracking.<br/>
         <b>3.</b> Fast to download, fast to open.<br/>
         <b>4.</b> Familiar for VS Code users.<br/>
         <b>5.</b> Open source, built in public.
@@ -37,7 +37,7 @@ export default function About(){
       <header><span>PRINCIPLES</span><h2>What we won&apos;t compromise on</h2></header>
       <div className="cards">
         <article className="card"><LockKeyhole/><h3>Privacy first</h3><p>No telemetry, no tracking, no account required. Your projects never touch our servers.</p></article>
-        <article className="card"><Eye/><h3>Nothing hidden</h3><p>No AI and no telemetry: Veyra never sends your code anywhere, and every line of its source is on GitHub.</p></article>
+        <article className="card"><Eye/><h3>Nothing hidden</h3><p>No telemetry, and AI you control: Claude only sees what you send it, every edit is shown as a diff first, and every line of Veyra&apos;s source is on GitHub.</p></article>
         <article className="card"><Feather/><h3>Lightweight</h3><p>A Rust core and your system&apos;s web view keep Veyra around a tenth of the size of typical editors.</p></article>
       </div>
     </section>

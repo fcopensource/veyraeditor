@@ -37,7 +37,7 @@ const features = [
   { icon: ListTodo, title: "A TODO window", copy: "Every TODO, FIXME and HACK comment in your project, grouped by file and colour-coded. Click one to jump straight to it." },
   { icon: HeartPulse, title: "Self-diagnosing", copy: "A live health score watches responsiveness, memory, errors, Git and your toolchain, with a fix for every warning." },
   { icon: RefreshCw, title: "Always current", copy: "Signed automatic updates on every platform. A new version is one click away and never interrupts unsaved work." },
-  { icon: LockKeyhole, title: "Private by design", copy: "No AI, no telemetry, no tracking. Your code never leaves your machine, and atomic saves guard every file you touch." },
+  { icon: Sparkles, title: "AI built in", copy: "Claude Code in a panel beside your code. Ask about any selection, Fix with Claude for errors, and approve every edit as a diff. No telemetry, no tracking." },
 ];
 const connectHighlights = ["Video & voice", "Screen sharing", "Live code", "Chat", "Host controls", "Recordings"];
 
@@ -67,12 +67,12 @@ export default async function Home() {
               <span className="hero-word" style={{ "--i": 0 } as React.CSSProperties}>The</span>{" "}
               <span className="hero-word" style={{ "--i": 1 } as React.CSSProperties}>lightweight</span>
               <br />
-              <em className="hero-word" style={{ "--i": 2 } as React.CSSProperties}>VS Code alternative.</em>
+              <em className="hero-word" style={{ "--i": 2 } as React.CSSProperties}>AI code editor.</em>
             </h1>
             <p>
               Veyra feels like VS Code (the same Monaco editor, the same shortcuts) but it&apos;s a native
-              Rust app with no bundled browser, so it&apos;s light on memory and quick to open. Git, a real
-              terminal and fast search are built in, with no AI and no tracking.
+              Rust app with no bundled browser, so it&apos;s light on memory and quick to open. Claude Code AI,
+              Git, a real terminal and fast search are all built in, with no tracking.
             </p>
             <div className="hero-actions">
               <DownloadCTA />
@@ -84,7 +84,7 @@ export default async function Home() {
             <ul className="hero-proof" aria-label="Veyra at a glance">
               <li><b>{sizes.min && sizes.max ? (sizes.min === sizes.max ? sizes.min : `${sizes.min}–${sizes.max}`) : "~10"}<small> MB</small></b><span>installer</span></li>
               {downloads >= SHOW_INSTALLS_FROM && <li className="hero-downloads"><b>{compact(downloads)}+</b><span>downloads</span></li>}
-              <li><b>0</b><span>AI or telemetry</span></li>
+              <li><b>AI</b><span>Claude Code built in</span></li>
               <li><b>Free</b><span>& open source</span></li>
             </ul>
           </div>
@@ -93,7 +93,7 @@ export default async function Home() {
             <span className="chip-a"><Search size={14} /><b>Search Everywhere</b><kbd>⇧⇧</kbd></span>
             <span className="chip-b"><FolderGit2 size={14} /><b>Git you can see</b></span>
             <span className="chip-c"><TerminalSquare size={14} /><b>A real terminal</b></span>
-            <span className="chip-d"><LockKeyhole size={14} /><b>Stays on your machine</b></span>
+            <span className="chip-d"><Sparkles size={14} /><b>Claude Code AI</b></span>
           </div>
           <a className="scroll-cue" href="#showcase" aria-label="Scroll to explore"><span /></a>
         </section>
@@ -102,13 +102,13 @@ export default async function Home() {
 
         <section className="what-is" data-reveal aria-labelledby="what-is-veyra">
           <span>// WHAT IS VEYRA?</span>
-          <h2 id="what-is-veyra">A free, lightweight VS Code alternative that stays on your machine.</h2>
+          <h2 id="what-is-veyra">A free, lightweight AI code editor and VS Code alternative.</h2>
           <p>
             <strong>Veyra</strong> (Veyra Studio) is a desktop code editor for <strong>Windows, macOS and Linux</strong>. It pairs
             the Monaco editor with a native Rust core, so it opens fast and its installers are small ({sizes.min && sizes.max ? `${sizes.min}–${sizes.max} MB` : "around 10 MB"} on Windows, macOS and Linux .deb/.rpm{sizes.appImage ? `; the self-contained AppImage is about ${sizes.appImage} MB` : ""}). Git, a real
             terminal, project-wide IntelliSense and Android Studio-style navigation (Search Everywhere, Recent Files and a TODO window)
-            are built in. Veyra is a pure code editor with <strong>no AI and no telemetry</strong>, so your code
-            never leaves your computer.
+            are built in. <strong>AI is built in too</strong>: a Claude Code panel beside your code, with Ask Claude and Fix with Claude
+            in the editor, using your own Claude account. Veyra has no telemetry, and your code only goes to Claude when you send it a message.
           </p>
           <div className="what-is-links">
             <Link href="/download">Download Veyra free</Link>
@@ -135,7 +135,7 @@ export default async function Home() {
               <Image src="/editor.webp" fill sizes="(max-width: 900px) 96vw, 1100px" alt="The Veyra editor with explorer, code and terminal" />
             </div>
             <div className="float-card left"><Zap size={16} /><span><b>Search Everywhere</b><small>Tap Shift twice</small></span></div>
-            <div className="float-card right"><Check size={16} /><span><b>Your code stays local</b><small>No AI, no telemetry</small></span></div>
+            <div className="float-card right"><Sparkles size={16} /><span><b>Fix with Claude</b><small>AI beside your code</small></span></div>
             <div className="float-card bottom"><HeartPulse size={16} /><span><b>Health 98 / 100</b><small>Everything running smoothly</small></span></div>
           </div>
         </section>
