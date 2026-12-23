@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Apple, ArrowRight, Braces, Check, Command, FolderGit2, Github, HeartPulse, KeyRound,
-  ListTodo, LockKeyhole, Monitor, Store, Search, Wrench, RefreshCw, Sparkles, Star, Terminal, TerminalSquare, Zap,
+  ListTodo, LockKeyhole, Monitor, Store, Search, Wrench, RefreshCw, Sparkles, Star, Terminal, TerminalSquare, Video, Zap,
 } from "lucide-react";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
@@ -21,6 +21,7 @@ import "./where-we-ship.css";
 import "./star-band.css";
 import { allPosts, formatDate } from "@/lib/blog";
 import { getLiveProducts } from "@/lib/catalog";
+import { APPS } from "@/lib/products";
 import { SHOW_INSTALLS_FROM, SHOW_STARS_FROM, compact, extensionName, githubStars, installsLabel, roundedDown, stats } from "@/lib/stats";
 
 export const revalidate = 300;
@@ -38,7 +39,7 @@ const features = [
   { icon: RefreshCw, title: "Always current", copy: "Signed automatic updates on every platform. A new version is one click away and never interrupts unsaved work." },
   { icon: LockKeyhole, title: "Private by design", copy: "No AI, no telemetry, no tracking. Your code never leaves your machine, and atomic saves guard every file you touch." },
 ];
-const flowHighlights = ["Shift Shift", "Ctrl+E", "Recent Projects", "TODO window", "Command palette"];
+const connectHighlights = ["Video & voice", "Screen sharing", "Live code", "Chat", "Host controls", "Recordings"];
 
 export default async function Home() {
   const [release, { extensions: EXTENSIONS }, stars] = await Promise.all([latestRelease(), getLiveProducts(), githubStars()]);
@@ -188,33 +189,33 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="ai" className="intelligence" data-reveal>
+        <section id="connect" className="intelligence" data-reveal>
           <div>
-            <span>NEW IN 0.11</span>
-            <h2>Find anything<br /><em>in a heartbeat.</em></h2>
+            <span>NEW IN 0.14</span>
+            <h2>Code together,<br /><em>in the same room.</em></h2>
             <p>
-              The navigation Android Studio users love, now in Veyra. Jump to any file or action, hop between
-              recent files, reopen projects in one click and keep track of every TODO in your code.
+              Veyra Connect puts a meeting room inside the editor. Talk, share your screen and edit the same
+              file live with your team, without leaving your code or opening another app.
             </p>
             <ul>
-              <li><Check />Search Everywhere: tap Shift twice for files and actions in one search</li>
-              <li><Check />Recent Files with Ctrl/⌘+E, and Recent Projects on the Welcome page</li>
-              <li><Check />A TODO window that lists every TODO, FIXME and HACK, grouped by file</li>
+              <li><Check />Video and voice, with a ring around whoever is speaking</li>
+              <li><Check />Live code: everyone sees the file change as you type, with named cursors</li>
+              <li><Check />Chat with highlighted code, screen sharing and recordings saved on your computer</li>
             </ul>
-            <div className="provider-cloud">{flowHighlights.map(name => <span key={name}>{name}</span>)}</div>
+            <div className="provider-cloud">{connectHighlights.map(name => <span key={name}>{name}</span>)}</div>
+            <Link href="/connect">Explore Veyra Connect <ArrowRight size={14} /></Link>
           </div>
           <div className="ai-demo">
-            <header><Search size={15} />SEARCH EVERYWHERE <b>⇧⇧</b></header>
-            <div className="bubble user">parser</div>
-            <div className="bubble ai"><i /><p><code>src/parser.ts</code> · <code>tests/parser.test.ts</code> · Format document</p><span>Files and actions, one search</span></div>
+            <header><Video size={15} />VEYRA CONNECT · ROOM K7Q-42 <b>● LIVE</b></header>
+            <div className="bubble user">Can you check the parser fix?</div>
+            <div className="bubble ai"><i /><p>On it, sharing <code>src/parser.ts</code> live now</p><span>Priya · 3 people in the room</span></div>
             <div className="diff">
-              <small>TODO WINDOW · 3 ITEMS</small>
+              <small>LIVE CODE · src/parser.ts · Priya and Arjun editing</small>
               <pre>
-                <ins>TODO  split the lexer into tokens.ts</ins>{"\n"}
-                <ins>FIXME handle empty input</ins>{"\n"}
-                <ins>HACK  retry twice on timeout</ins>
+                <del>{"if (input == null) throw err"}</del>{"\n"}
+                <ins>{"if (!input?.trim()) return []"}</ins>
               </pre>
-              <footer><button>Recent files · Ctrl+E</button><button>Jump to TODO</button></footer>
+              <footer><button>Share screen</button><button>Join the room</button></footer>
             </div>
           </div>
         </section>
@@ -242,13 +243,28 @@ export default async function Home() {
           </div>
         </section>
 
+        <section className="home-blog home-new" data-reveal aria-labelledby="apps-title">
+          <header>
+            <div><span>// MORE FROM VEYRA</span><h2 id="apps-title">Apps and plugins from the same team</h2></div>
+          </header>
+          <div className="new-grid">
+            {APPS.filter(app => app.href !== "/download").map(app => (
+              <Link key={app.href} href={app.href} className="new-card">
+                <Image src={app.icon} width={56} height={56} alt="" />
+                <div><small>{app.tag ? `${app.tag} · ` : ""}{app.href === "/jetbrains" ? "Plugins" : "App"}</small><h3>{app.name}</h3><p>{app.copy}</p></div>
+                <ArrowRight className="new-arrow" size={16} />
+              </Link>
+            ))}
+          </div>
+        </section>
+
         <section className="home-blog" data-reveal aria-labelledby="blog-title">
           <header>
-            <div><span>// FROM THE BLOG</span><h2 id="blog-title">Guides and notes from the team</h2></div>
-            <Link className="secondary" href="/blog">All articles <ArrowRight size={14} /></Link>
+            <div><span>// FROM THE BLOG</span><h2 id="blog-title">The latest in AI, coding tools and tech</h2></div>
+            <Link className="secondary" href="/blog">All {allPosts().length} articles <ArrowRight size={14} /></Link>
           </header>
           <div className="post-grid">
-            {allPosts().slice(0, 3).map(post => (
+            {allPosts().slice(0, 6).map(post => (
               <Link key={post.slug} href={`/blog/${post.slug}`} className="post-card">
                 <span className="post-meta"><em>{post.category}</em>{post.readingTime} min read</span>
                 <h3>{post.title}</h3>
