@@ -1,4 +1,5 @@
 import nodemailer,{type Transporter} from 'nodemailer';
+import {formatAmount} from '@/lib/payments';
 
 /* Outgoing email through Hostinger (or any SMTP server):
    SMTP_HOST=smtp.hostinger.com SMTP_PORT=465 SMTP_USER=no-reply@veyraeditor.com SMTP_PASSWORD=… MAIL_FROM="Veyra <no-reply@veyraeditor.com>" */
@@ -50,6 +51,32 @@ export async function sendLeadNotification(lead: LeadMail, id: number) {
       <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#5b6775">${k}</td><td style="padding:4px 0"><b>${escape(v)}</b></td></tr>`).join("")}</table>
       <p style="white-space:pre-wrap;background:#f3f6f8;border-radius:10px;padding:14px;margin:16px 0">${escape(lead.message)}</p>
       <p style="color:#5b6775;font-size:13px">Reply to this email to answer ${escape(lead.name)} directly.</p>
+    </div>`,
+  });
+}
+
+/* ---------- Payments (/pay) ---------- */
+/** Where payment alerts go: PAYMENTS_EMAIL, or LEADS_EMAIL when that isn't set. Dodo emails the receipt to the payer. */
+export const paymentsInbox = () => (process.env.PAYMENTS_EMAIL || process.env.LEADS_EMAIL || "").split(",").map(a => a.trim()).filter(Boolean);
+
+type PaymentMail = { id: number; paymentId: string; amount: number; currency: string; name: string; email: string; note: string };
+
+/** Tells the team someone paid. Replying goes to the payer when they gave an email. */
+export async function sendPaymentNotification(payment: PaymentMail) {
+  const amount = formatAmount(payment.amount, payment.currency);
+  const who = payment.name || payment.email || "Someone";
+  const rows: [string, string][] = [["Amount", amount], ["Name", payment.name || "—"], ["Email", payment.email || "—"], ["Dodo payment", payment.paymentId], ["Our record", `#${payment.id}`]];
+  await transporter().sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    to: paymentsInbox(),
+    replyTo: payment.email ? `"${payment.name.replace(/"/g, "")}" <${payment.email}>` : undefined,
+    subject: `New payment: ${amount} from ${who}`,
+    text: `${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}${payment.note ? `\n\nNote: ${payment.note}` : ""}`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:560px;margin:auto;color:#1c2430">
+      <h2 style="margin:0 0 14px">New payment: ${escape(amount)}</h2>
+      <table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:4px 14px 4px 0;color:#5b6775">${k}</td><td style="padding:4px 0"><b>${escape(v)}</b></td></tr>`).join("")}</table>
+      ${payment.note ? `<p style="white-space:pre-wrap;background:#f3f6f8;border-radius:10px;padding:14px;margin:16px 0">${escape(payment.note)}</p>` : ""}
+      <p style="color:#5b6775;font-size:13px">See the full details in your Dodo Payments dashboard.</p>
     </div>`,
   });
 }
