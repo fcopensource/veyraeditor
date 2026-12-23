@@ -8,7 +8,7 @@ export default function Privacy(){
     <div className="page-head"><span>LEGAL</span><h1>Privacy Policy</h1><p>Last updated 12 December 2026</p></div>
     <p>Veyra is built to be local-first. This policy explains what the website and the Veyra Studio app collect, and what they deliberately do not.</p>
     <h2>Your code stays on your machine</h2>
-    <p>Veyra Studio works directly on files on your computer. Since version 0.11, Veyra Studio has no AI features, and your projects never leave your computer. In earlier versions, code left your computer only when you sent a message to Veyra AI, and then only your message and the code you attached passed through our server to the AI provider. We don&apos;t store or analyse that code.</p>
+    <p>Veyra Studio works directly on files on your computer. Veyra Studio itself has no telemetry. Since version 0.12, it includes an optional Claude Code panel: when you send Claude a message, your message and the files Claude reads go directly to Anthropic under your own Claude account and Anthropic&apos;s terms, not through our servers. Nothing is sent unless you use it. In versions before 0.11, code left your computer only when you sent a message to Veyra AI, and then only your message and the code you attached passed through our server to the AI provider. We don&apos;t store or analyse that code.</p>
     <h2>The desktop app</h2>
     <ul>
       <li><strong>Update checks:</strong> the app periodically asks for the latest version from GitHub Releases or veyraeditor.com. The request includes your app version, operating system and processor type, which are needed to choose the right download. It contains nothing that identifies you.</li>

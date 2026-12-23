@@ -112,7 +112,7 @@ export default function Features(){
         <article className="card"><HeartPulse/><h3>Self-diagnosing</h3><p>A live health score watches responsiveness, memory, errors, Git and your toolchain, and tells you how to fix each warning.</p></article>
         <article className="card"><History/><h3>Recent Projects &amp; Files</h3><p>Reopen any project from the Welcome page in one click, and press <kbd>Ctrl</kbd>+<kbd>E</kbd> to hop between the files you opened.</p></article>
         <article className="card"><RefreshCw/><h3>Always current</h3><p>Signed automatic updates. When one is ready, the button in the top-right corner lights up: one click, and you're on the new version.</p></article>
-        <article className="card"><LockKeyhole/><h3>Local by default</h3><p>Your projects never leave your machine. No AI, no telemetry, ever.</p></article>
+        <article className="card"><LockKeyhole/><h3>AI built in, no tracking</h3><p>Claude Code sits beside your code and only sees what you send it. Veyra itself has no telemetry, ever.</p></article>
       </div>
     </section>
 
