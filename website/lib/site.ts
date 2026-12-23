@@ -66,13 +66,13 @@ export const SAME_AS = [
 ];
 /** The site-wide social preview image (app/opengraph-image.tsx), for pages that set their own openGraph. */
 export const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "Veyra: the fast, local-first code editor" };
-export const TAGLINE = "The lightweight VS Code alternative";
+export const TAGLINE = "The lightweight AI code editor";
 export const DESCRIPTION =
-  "Veyra Studio is a free, lightweight VS Code alternative: the same editor and shortcuts in a fast native app with Git and a terminal. No AI, no tracking.";
+  "Veyra Studio is a free, lightweight VS Code alternative: the same editor and shortcuts in a fast native app, with Claude Code AI, Git and a terminal built in. No tracking.";
 export const KEYWORDS = [
   "Veyra", "Veyra Studio", "Veyra editor", "Veyra code editor", "lightweight VS Code alternative",
   "VS Code alternative low memory", "low memory code editor", "code editor that uses less RAM", "lightweight code editor",
-  "code editor without AI", "free code editor",
+  "AI code editor", "Claude Code editor", "free AI code editor", "free code editor",
   "open source code editor", "VS Code alternative", "Cursor alternative", "local-first editor",
   "code editor for Windows", "code editor for Mac", "code editor for Linux", "Tauri editor", "Rust code editor",
 ];
@@ -87,10 +87,10 @@ export type QA = { q: string; a: string };
 /** Grouped questions for /faq (with FAQPage structured data). The home page shows the first group. */
 export const FAQ_GROUPS: { title: string; items: QA[] }[] = [
   { title: "General", items: [
-    { q: "What is Veyra?", a: "Veyra (Veyra Studio) is a free, open-source desktop code editor. It combines the Monaco editor that powers VS Code with real IntelliSense, Git, a terminal and Android Studio-style navigation: Search Everywhere, Recent Files, Recent Projects and a TODO window. It has no AI and no telemetry." },
+    { q: "What is Veyra?", a: "Veyra (Veyra Studio) is a free, open-source desktop code editor. It combines the Monaco editor that powers VS Code with real IntelliSense, Git, a terminal and Android Studio-style navigation: Search Everywhere, Recent Files, Recent Projects and a TODO window. AI is built in: a Claude Code panel beside your code. It has no telemetry." },
     { q: "Is Veyra free?", a: "Yes. Veyra is free to download and use, and its source code is on GitHub under the MIT license. If you'd like to back the project, the ♡ Support button in the app is entirely optional." },
     { q: "Which operating systems does Veyra support?", a: "Windows 10 and 11, macOS 11 or newer on Apple silicon and Intel, and 64-bit Linux (AppImage, .deb and .rpm). Installed copies update themselves automatically." },
-    { q: "How is Veyra different from VS Code or Cursor?", a: "Veyra is local-first and lightweight: installers are 7–11 MB on Windows, macOS and Linux .deb/.rpm (the self-contained AppImage is larger) because it uses a native Rust backend and your system's web view instead of bundling a browser. Unlike AI-first editors, Veyra has no AI built in and never sends your code anywhere." },
+    { q: "How is Veyra different from VS Code or Cursor?", a: "Veyra is local-first and lightweight: installers are 7–11 MB on Windows, macOS and Linux .deb/.rpm (the self-contained AppImage is larger) because it uses a native Rust backend and your system's web view instead of bundling a browser. Like Cursor, it has AI built in: a Claude Code panel beside your code that uses your own Claude account, with every edit shown as a diff for you to approve." },
     { q: "Do I need an account?", a: "No. The editor works without an account. A free account on veyraeditor.com is optional and gives you quick access to downloads and product news." },
   ]},
   { title: "Languages & extensions", items: [
@@ -99,12 +99,12 @@ export const FAQ_GROUPS: { title: string; items: QA[] }[] = [
     { q: "Can I install VS Code extensions?", a: "Veyra browses the Open VSX marketplace with real icons, ratings and a full page for every extension (README, features, changelog and versions), and installs themes and snippets from it or from VSIX files. Popular extensions such as ESLint, Prettier, Tailwind CSS, Volar, Svelte, Live Server, Python Debugger and Claude Code install Veyra's built-in equivalent. Extensions that run their own code need a VS Code extension host, which is on the roadmap." },
     { q: "Can I debug code in Veyra?", a: "Yes, Python today. Since version 0.7, Veyra has a built-in debugger like VS Code's: click beside a line number to set a breakpoint, press F5, then step through your code (F10, F11), inspect variables, add watch expressions and evaluate code in the Debug Console. It needs Python 3.8 or newer. Node.js debugging is next." },
     { q: "Does Veyra have Live Server?", a: "Yes, built in since version 0.8. Click Go Live in the status bar, right-click an HTML file and choose Open with Live Server, or press Alt+L Alt+O. Veyra serves your folder at http://127.0.0.1:5500 and reloads the browser when you save; CSS changes apply without a reload. No Node.js or extension needed. The same Live Server is also a free VS Code extension: search for Veyra Live Server in VS Code's Extensions view, or install flightcoders.veyra-live-server from the Visual Studio Marketplace." },
-    { q: "Does Veyra work with Claude Code?", a: "Yes. Open Extensions → Claude Code and click Install: Veyra runs Anthropic's official installer in its terminal, then opens Claude Code in your project with one click. Claude Code needs a Claude Pro, Max, Team, Enterprise or Console account." },
+    { q: "Does Veyra work with Claude Code?", a: "Yes, it's built in. Press Ctrl+Alt+C (⌥⌘C on a Mac) or click the sparkle on the right edge, sign in with Claude in one click, and chat with Claude Code beside your code. Right-click code for Ask Claude About This or Fix with Claude. Claude Code needs a Claude Pro, Max, Team, Enterprise or Console account." },
     { q: "Do language tools need Node.js?", a: "Yes. The web language tools run on Node.js 18 or newer installed on your computer. They are stored in Veyra's own app folder, not in your project." },
   ]},
   { title: "Privacy", items: [
-    { q: "Does Veyra have AI?", a: "No. Since version 0.11, Veyra is a pure code editor with no AI features. If you want an AI assistant, you can still run your own command-line tools in Veyra's terminal." },
-    { q: "Does Veyra send my code to the cloud?", a: "No. Your projects stay on your computer, and Veyra has no telemetry or tracking." },
+    { q: "Does Veyra have AI?", a: "Yes. Since version 0.12, Veyra has Claude Code, Anthropic's AI coding agent, in a panel beside your code. Ask about the code you selected, use Fix with Claude for errors, and approve every edit as a diff before it happens. It uses your own Claude account." },
+    { q: "Does Veyra send my code to the cloud?", a: "Veyra itself doesn't: it has no telemetry or tracking. When you send a message to Claude in the Claude Code panel, your message and the files Claude reads go to Anthropic under your own Claude account, just as when you use Claude Code in a terminal." },
     { q: "Where is my Veyra sign-in stored?", a: "In a private file in Veyra's app data folder on your computer, never in your project. Signing in is optional." },
   ]},
   { title: "Install & updates", items: [
