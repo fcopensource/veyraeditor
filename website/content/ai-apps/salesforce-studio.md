@@ -1,6 +1,7 @@
 ---
 name: Salesforce Studio
-provider: auto
+provider: anthropic
+model: claude-haiku-5-5
 description: Veyra AI inside the Salesforce Studio extension: writes and fixes Apex, LWC, Aura, Visualforce and SOQL
 daily_limit: 3000
 ---
