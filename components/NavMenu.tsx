@@ -11,6 +11,7 @@ const links=[
   {href:'/extensions',label:'Extensions'},
   {href:'/docs',label:'Docs'},
   {href:'/blog',label:'Blog'},
+  {href:'/jobs',label:'Jobs'},
   {href:'/download',label:'Download'},
   {href:'/changelog',label:'Changelog'},
   {href:'/flightcoders',label:'Hire us'},

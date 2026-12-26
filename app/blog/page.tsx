@@ -7,7 +7,7 @@ import {Footer} from '@/components/Footer';
 import {Breadcrumbs} from '@/components/Breadcrumbs';
 import {Pagination,PostCard,categorySlug} from '@/components/PostCards';
 import {allPosts,formatDate} from '@/lib/blog';
-import {OG_IMAGE} from '@/lib/site';
+import {absolute,jsonLd,OG_IMAGE} from '@/lib/site';
 import './blog.css';
 
 /* The blog: category tabs, search, the newest stories up top, then 12 posts a page. */
@@ -53,6 +53,11 @@ export default async function Blog({searchParams}:{searchParams:Promise<Params>}
   const top=showcase?matches.slice(0,3):[];
   const list=showcase?matches.slice(3,PER_PAGE):matches.slice((page-1)*PER_PAGE,page*PER_PAGE);
   const news=posts.filter(p=>p.category==='Tech News').length;
+  // Topics people search for most often, from the posts' own keywords.
+  const TOPICS=['Claude','Salesforce','Apex','TypeScript','Copilot','Security','Python','Git','VS Code','Gemini','Next.js','Robotics'];
+  const topics=TOPICS.map(t=>({t,n:posts.filter(p=>`${p.title} ${p.keywords.join(' ')}`.toLowerCase().includes(t.toLowerCase())).length})).filter(x=>x.n>=2);
+  const listing={'@context':'https://schema.org','@type':'Blog','@id':absolute('/blog#blog'),name:'The Veyra blog',url:absolute('/blog'),publisher:{'@id':absolute('/#organization')},inLanguage:'en',
+    blogPost:matches.slice(0,PER_PAGE).map(p=>({'@type':p.category==='Tech News'?'NewsArticle':'BlogPosting',headline:p.title,url:absolute(`/blog/${p.slug}`),datePublished:p.date,dateModified:p.updated}))};
   return <><Nav/><Breadcrumbs items={[{name:'Blog',path:'/blog'}]}/><main className="page-shell blog-shell"><div className="blog-wrap">
     <header className="blog-hero">
       <span className="blog-kicker"><i/>THE VEYRA BLOG</span>
@@ -64,6 +69,9 @@ export default async function Blog({searchParams}:{searchParams:Promise<Params>}
         <a href="/blog/rss.xml"><Rss size={14}/>RSS feed</a>
       </div>
     </header>
+
+    {showcase&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(listing)}}/>}
+    {showcase&&topics.length>0&&<nav className="blog-topics" aria-label="Popular topics"><span>Popular topics</span>{topics.map(({t,n})=><Link key={t} href={`/blog?q=${encodeURIComponent(t)}`}>{t}<small>{n}</small></Link>)}</nav>}
 
     <div className="blog-tools">
       <nav className="blog-tabs" aria-label="Categories">

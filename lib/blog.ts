@@ -1,6 +1,7 @@
 import {readFileSync,readdirSync} from 'node:fs';
 import path from 'node:path';
 import {marked} from 'marked';
+import hljs from 'highlight.js';
 
 /* Blog posts are Markdown files in content/blog/<slug>.md with a small front-matter header:
      ---
@@ -14,6 +15,10 @@ import {marked} from 'marked';
 export type Post={slug:string;title:string;description:string;date:string;updated:string;category:string;readingTime:number;keywords:string[];image:string;imageAlt:string;html:string;headings:{id:string;text:string}[]};
 const DIR=path.join(process.cwd(),'content','blog');
 
+const escapeHtml=(text:string)=>text.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+/** Languages highlight.js doesn't know by these names: Apex reads like Java, shells like Bash. */
+const LANGUAGE_ALIASES:Record<string,string>={apex:'java',sh:'bash',shell:'bash',zsh:'bash',ts:'typescript',js:'javascript',jsx:'javascript',tsx:'typescript',gitignore:'bash',text:'plaintext',soql:'sql',sosl:'sql'};
+const LABELS:Record<string,string>={apex:'Apex',js:'JavaScript',javascript:'JavaScript',ts:'TypeScript',typescript:'TypeScript',bash:'Terminal',sh:'Terminal',shell:'Terminal',powershell:'PowerShell',python:'Python',json:'JSON',java:'Java',html:'HTML',css:'CSS',xml:'XML',yaml:'YAML',sql:'SQL',text:'Text',kotlin:'Kotlin',toml:'TOML',ini:'INI',http:'HTTP',nginx:'nginx',gitignore:'.gitignore'};
 const slugify=(text:string)=>text.toLowerCase().replace(/<[^>]+>/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 /** Heading HTML as plain text: the table of contents is escaped again by React, so "don&#39;t" must become "don't" first. */
@@ -26,7 +31,8 @@ function parse(slug:string,raw:string):Post{
   const match=text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if(!match) throw new Error(`content/blog/${slug}.md needs a --- front-matter header ---`);
   const meta:Record<string,string>={};
-  for(const line of match[1].split('\n')){const i=line.indexOf(':');if(i>0)meta[line.slice(0,i).trim()]=line.slice(i+1).trim();}
+  // Values may be quoted (needed when they contain a colon); the quotes are not part of the value.
+  for(const line of match[1].split('\n')){const i=line.indexOf(':');if(i>0)meta[line.slice(0,i).trim()]=line.slice(i+1).trim().replace(/^(["'])([\s\S]*)\1$/,'$2');}
   // Headings get stable ids so the table of contents and shared links can jump to them.
   const headings:{id:string;text:string}[]=[];
   const renderer=new marked.Renderer();
@@ -41,6 +47,14 @@ function parse(slug:string,raw:string):Post{
     const inner=marked.Parser.parseInline(tokens);
     const external=/^https?:\/\//.test(href);
     return `<a href="${href}"${title?` title="${title}"`:''}${external?' target="_blank" rel="noopener noreferrer"':''}>${inner}</a>`;
+  };
+  // Code is coloured at build time (no script in the browser) and gets a header with its language and a Copy button.
+  renderer.code=({text,lang})=>{
+    const name=(lang||'').trim().split(/\s+/)[0].toLowerCase();
+    const language=LANGUAGE_ALIASES[name]||name;
+    const body=language&&hljs.getLanguage(language)?hljs.highlight(text,{language,ignoreIllegals:true}).value:escapeHtml(text);
+    const label=LABELS[name]||name||'code';
+    return `<div class="code-block"><div class="code-head"><span>${escapeHtml(label)}</span><button type="button" class="code-copy" aria-label="Copy code">Copy</button></div><pre><code class="hljs${language?` language-${escapeHtml(language)}`:''}">${body}</code></pre></div>`;
   };
   const html=marked.parse(match[2],{async:false,gfm:true,renderer}) as string;
   const date=meta.date||'2026-01-01';
