@@ -80,7 +80,7 @@ export default async function SalesforceStudioPage(){
         <p className="live-micro">{version?`v${version} · `:''}Free · Chrome Web Store (Chrome, Edge, Brave) and Firefox Add-ons · By Veyra</p>
         {/* Only what the store listings show: reviewed and published, and the EU trader badge on the Chrome Web Store listing. */}
         <ul className="sf-trust" aria-label="Store verification">
-          <li><a href={SALESFORCE_CHROME_URL}><BadgeCheck size={15}/><span><b>Reviewed by Google</b> Published on the Chrome Web Store</span></a></li>
+          <li className="sf-trust-google"><a href={SALESFORCE_CHROME_URL}><BadgeCheck size={17} fill="#1a73e8" stroke="#ffffff" strokeWidth={2.2}/><span><b>Reviewed by Google</b> Published on the Chrome Web Store</span></a></li>
           <li><a href={SALESFORCE_CHROME_URL}><ShieldCheck size={15}/><span><b>Verified trader</b> Identified to Google under EU rules</span></a></li>
           <li><a href={SALESFORCE_FIREFOX_URL}><BadgeCheck size={15}/><span><b>Reviewed by Mozilla</b> Published on Firefox Add-ons</span></a></li>
         </ul>
