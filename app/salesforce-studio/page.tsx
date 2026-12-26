@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import {BadgeCheck,Chrome,Cloud,Code2,Download,FilePlus2,FolderTree,Globe,MousePointerClick,ShieldCheck,Zap} from 'lucide-react';
+import {BadgeCheck,Chrome,Cloud,Sparkles,Code2,Download,FilePlus2,FolderTree,Globe,MousePointerClick,ShieldCheck,Zap} from 'lucide-react';
 import {Nav} from '@/components/Nav';
 import {Footer} from '@/components/Footer';
 import {Breadcrumbs} from '@/components/Breadcrumbs';
@@ -18,8 +18,8 @@ const GITHUB=`https://github.com/${REPO}`;
 const RELEASES=`${GITHUB}/releases/latest`;
 
 export const metadata:Metadata={
-  title:'Salesforce Studio: a Fast LWC & Apex Editor for Chrome',
-  description:'Edit Lightning web components, Aura, Apex and Visualforce right in Chrome or Edge. One click from any Salesforce tab, loads in seconds, Ctrl+S saves. Free.',
+  title:'Salesforce Studio: LWC & Apex Editor with AI for Chrome',
+  description:'Edit Lightning web components, Aura, Apex and Visualforce in Chrome, Edge or Firefox, with Veyra AI that knows your whole org. One click from any Salesforce tab, Ctrl+S saves. Free.',
   alternates:{canonical:'/salesforce-studio'},
   openGraph:{url:'/salesforce-studio',title:'Salesforce Studio, powered by Veyra',description:'Your org’s code, open in seconds. One click from any Salesforce tab.',images:[{url:'/salesforce-studio-home.png',width:1440,height:860,alt:'Salesforce Studio connected to an org'}]},
 };
@@ -35,7 +35,9 @@ const FEATURES=[
 ];
 const TYPES=['Lightning Web Components','Aura Components','Apex Classes','Apex Triggers','Visualforce Pages','Visualforce Components','Lightning Message Channels'];
 const FAQ=[
-  {q:'Is Salesforce Studio free?',a:'Yes. It is free to use for personal and business work, with no account and no telemetry. It works in Chrome and Edge.'},
+  {q:'Is Salesforce Studio free?',a:'Yes. It is free to use for personal and business work, including Veyra AI, with no account and no telemetry. It works in Chrome, Edge, Brave and Firefox.'},
+  {q:'What can Veyra AI do?',a:'Explain code, fix errors, write Apex test classes, improve code for governor limits and security, and write new Apex, triggers, Lightning web components and SOQL. With Whole org on, it knows every component in your org and reads the related code for each question.'},
+  {q:'What does Veyra AI send, and where?',a:'Only when you ask a question: your question, the open file and, with Whole org on, a list of your components and the related code go to Veyra\'s server, which uses Anthropic\'s Claude to answer. Nothing is stored and your Salesforce session is never sent. Turn off Whole org to send only the open file.'},
   {q:'How does it connect without an OAuth app?',a:'Like Lightning Studio and Salesforce Inspector, it uses the Salesforce sign-in already in your browser. It reads that org’s session cookie and calls the API only on the org’s own my.salesforce.com address. The session is never stored; signing out of Salesforce disconnects Studio.'},
   {q:'What happens when I press Ctrl+S?',a:'The open component is saved straight to your org, like Lightning Studio. LWC, Aura and Visualforce files are saved in place with the Tooling API in about a second. Apex classes and triggers are deployed directly. Any error appears in the console and your edit stays in the editor.'},
   {q:'Why do Apex tests run when I save Apex in production?',a:'Salesforce requires your local Apex tests for every Apex change in a production org, whichever tool you use. LWC, Aura and Visualforce changes never run tests, and in a sandbox no tests run at all.'},
@@ -68,8 +70,8 @@ export default async function SalesforceStudioPage(){
         <div className="live-icon"><Image src="/salesforce-studio-icon.png" width={148} height={148} alt="Salesforce Studio icon" priority/></div>
         <span className="live-kicker"><i/>VEYRA ORIGINAL · FOR CHROME, EDGE &amp; FIREFOX</span>
         <h1>Salesforce <em>Studio</em></h1>
-        <p className="live-tagline">Your org’s code, open in seconds.</p>
-        <p className="live-intro">Edit Lightning web components, Aura, Apex and Visualforce right in your browser. One click from any Salesforce tab, and Ctrl+S saves straight to your org.</p>
+        <p className="live-tagline">Your org’s code, with AI that knows it.</p>
+        <p className="live-intro">Edit Lightning web components, Aura, Apex and Visualforce right in your browser, and ask Veyra AI to write, fix and explain them. One click from any Salesforce tab, and Ctrl+S saves straight to your org.</p>
         <div className="live-actions">
           <a className="primary" href={SALESFORCE_CHROME_URL}><Chrome size={16}/>Add to Chrome</a>
           <a className="secondary" href={SALESFORCE_FIREFOX_URL}><Download size={16}/>Add to Firefox</a>
@@ -85,7 +87,23 @@ export default async function SalesforceStudioPage(){
       </section>
 
       <section className="pm-shot">
-        <img src="/salesforce-studio-home.png" alt="Salesforce Studio connected to a production org: the explorer lists Lightning web components, Aura, Apex and Visualforce with counts, next to quick-create buttons" width={1440} height={860} loading="lazy"/>
+        <img src="/salesforce-studio-ai-org.png" alt="Veyra AI in Salesforce Studio explaining a whole org: how the Apex classes, trigger and Lightning web components fit together, and what to fix first" width={1440} height={900} fetchPriority="high"/>
+      </section>
+
+      <section className="content-section split">
+        <div>
+          <span className="kicker">NEW IN 0.9 · VEYRA AI</span>
+          <h2>AI that knows your whole org.</h2>
+          <p>Press <strong>Ctrl+I</strong> (⌘I on a Mac) and ask. Veyra AI sees the file you have open, a map of every component in your org and the code related to your question, so its answers fit your org, not a generic example.</p>
+          <ul>
+            <li><Sparkles/><span><strong>One click:</strong> Explain, Fix errors, Write test class or Improve the open file.</span></li>
+            <li><Sparkles/><span><strong>Ask about the org:</strong> “which components call this class?”, “where are my governor-limit risks?”</span></li>
+            <li><Sparkles/><span><strong>Write new code:</strong> bulk-safe triggers, Apex classes, Lightning web components, SOQL.</span></li>
+            <li><Sparkles/><span><strong>You stay in control:</strong> every change is shown as a diff first, one Ctrl+Z undoes it, and nothing reaches your org until you press Ctrl+S.</span></li>
+            <li><Sparkles/><span><strong>Included free.</strong> No API key or AI account. Your Salesforce session is never sent.</span></li>
+          </ul>
+        </div>
+        <div className="sfs-shot"><img src="/salesforce-studio-ai-diff.png" alt="Reviewing Veyra AI's change to an Apex trigger handler as a diff before applying it" width={1440} height={900} loading="lazy"/></div>
       </section>
 
       <section className="content-section">
