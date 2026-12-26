@@ -7,6 +7,7 @@ import {Footer} from '@/components/Footer';
 import {Breadcrumbs} from '@/components/Breadcrumbs';
 import {allPosts,formatDate,getPost,relatedPosts} from '@/lib/blog';
 import {absolute,jsonLd} from '@/lib/site';
+import {PostEnhancements,ShareBar} from '@/components/PostTools';
 
 type Params={params:Promise<{slug:string}>};
 export const dynamicParams=false;
@@ -43,6 +44,7 @@ export default async function BlogPost({params}:Params){
     author:{'@type':'Organization',name:'Veyra',url:absolute('/')},publisher:{'@id':absolute('/#organization')}};
   return <><Nav/><Breadcrumbs items={[post.category==='Tech News'?{name:'Tech News',path:'/news'}:{name:'Blog',path:'/blog'},{name:post.title,path:`/blog/${post.slug}`}]}/>
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(article)}}/>
+    <PostEnhancements/>
     <main className="page-shell">
       <article className="post">
         <header className="post-head">
@@ -50,6 +52,7 @@ export default async function BlogPost({params}:Params){
           <span className="post-meta"><em>{post.category}</em><time dateTime={post.date}>{formatDate(post.date)}</time>{post.updated!==post.date&&<> · Updated <time dateTime={post.updated}>{formatDate(post.updated)}</time></>} · {post.readingTime} min read</span>
           <h1>{post.title}</h1>
           <p>{post.description}</p>
+          <ShareBar url={absolute(`/blog/${post.slug}`)} title={post.title}/>
         </header>
         {post.image&&<img className="post-cover" src={post.image} alt={post.imageAlt} width={1600} height={900} fetchPriority="high"/>}
         <div className="post-layout">
