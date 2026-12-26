@@ -2,3 +2,10 @@
 .sfs-shot img{display:block;width:100%;height:auto;border:1px solid #ffffff14;border-radius:14px;box-shadow:0 30px 70px #0009}
 .content-section.split .pm-stack{margin-top:18px}
 .sfs-legal{margin-top:28px;color:#6b7785;font-size:12.5px;line-height:1.6}
+
+.sf-trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px auto 0;padding:0}
+.sf-trust a{display:flex;align-items:center;gap:9px;padding:8px 14px;border:1px solid #6ae0dd33;border-radius:999px;background:linear-gradient(135deg,#0f1f2a,#0c1320);color:inherit;text-decoration:none;font-size:12.5px;transition:border-color .2s,transform .2s}
+.sf-trust a:hover{border-color:#6ae0dd99;transform:translateY(-1px)}
+.sf-trust svg{flex:none;color:#6fd3ad}
+.sf-trust span{color:#8796ad}
+.sf-trust b{color:#eef3fb;font-weight:600;margin-right:4px}

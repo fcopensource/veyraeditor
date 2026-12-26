@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import {Chrome,Cloud,Code2,Download,FilePlus2,FolderTree,Globe,MousePointerClick,ShieldCheck,Zap} from 'lucide-react';
+import {BadgeCheck,Chrome,Cloud,Code2,Download,FilePlus2,FolderTree,Globe,MousePointerClick,ShieldCheck,Zap} from 'lucide-react';
 import {Nav} from '@/components/Nav';
 import {Footer} from '@/components/Footer';
 import {Breadcrumbs} from '@/components/Breadcrumbs';
@@ -76,6 +76,12 @@ export default async function SalesforceStudioPage(){
           <a className="secondary" href={`${GITHUB}#readme`}><Code2 size={16}/>Guide &amp; releases</a>
         </div>
         <p className="live-micro">{version?`v${version} · `:''}Free · Chrome Web Store (Chrome, Edge, Brave) and Firefox Add-ons · By Veyra</p>
+        {/* Only what the store listings show: reviewed and published, and the EU trader badge on the Chrome Web Store listing. */}
+        <ul className="sf-trust" aria-label="Store verification">
+          <li><a href={SALESFORCE_CHROME_URL}><BadgeCheck size={15}/><span><b>Reviewed by Google</b> Published on the Chrome Web Store</span></a></li>
+          <li><a href={SALESFORCE_CHROME_URL}><ShieldCheck size={15}/><span><b>Verified trader</b> Identified to Google under EU rules</span></a></li>
+          <li><a href={SALESFORCE_FIREFOX_URL}><BadgeCheck size={15}/><span><b>Reviewed by Mozilla</b> Published on Firefox Add-ons</span></a></li>
+        </ul>
       </section>
 
       <section className="pm-shot">
