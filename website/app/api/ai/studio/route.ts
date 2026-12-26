@@ -6,7 +6,7 @@ export const maxDuration=180;
 
 /* Veyra AI for the Salesforce Studio browser extension.
 
-   An extension's code is public, so it can't carry a secret key. This endpoint needs no key: it only
+   Used by the browser extension and the "Veyra AI for Salesforce" VS Code extension. An extension's code is public, so it can't carry a secret key. This endpoint needs no key: it only
    answers as the "salesforce-studio" profile (content/ai-apps/salesforce-studio.md), with the server's
    own Claude key, and it is capped per visitor and per day so it can't be used as a free general AI.
 
@@ -40,9 +40,16 @@ export function OPTIONS(request:Request){
   return new Response(null,{status:204,headers:cors(request)});
 }
 
+/** Browser extensions send their own origin. The VS Code extension runs outside a browser, so it sends no origin and
+    names itself instead. Web pages always send an origin, so they still can't use this endpoint. */
+const allowedClient=(request:Request)=>{
+  const origin=request.headers.get('origin');
+  if(origin) return allowedOrigin(origin);
+  return /^vscode\/\d+\.\d+\.\d+$/.test(request.headers.get('x-veyra-client')||'');
+};
+
 export async function POST(request:Request){
-  const origin=request.headers.get('origin')||'';
-  if(!allowedOrigin(origin)) return fail(request,'This endpoint is only for the Salesforce Studio extension.',403);
+  if(!allowedClient(request)) return fail(request,'This endpoint is only for the Salesforce Studio extensions.',403);
   const app=apps().get(APP);
   if(!app) return fail(request,'Salesforce Studio AI is not set up on this server.',503);
 
