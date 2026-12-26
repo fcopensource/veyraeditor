@@ -9,3 +9,6 @@
 .sf-trust svg{flex:none;color:#6fd3ad}
 .sf-trust span{color:#8796ad}
 .sf-trust b{color:#eef3fb;font-weight:600;margin-right:4px}
+.sf-trust-google a{border-color:#1a73e855;background:linear-gradient(135deg,#0d1a2e,#0c1320)}
+.sf-trust-google a:hover{border-color:#4d94ffaa}
+.sf-trust-google svg{color:#fff;filter:drop-shadow(0 0 6px #1a73e888)}
