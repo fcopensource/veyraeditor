@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vscode = require('vscode');
 const { askAi, withContext } = require('../../out/ai.js');
+const { studioSteps } = require('./studio.js');
 const step = name => console.log(`[suite] ${name}`);
 
 exports.run = async function run() {
@@ -14,9 +15,9 @@ exports.run = async function run() {
 async function steps() {
   const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
   const d = path.join(root, 'force-app', 'main', 'default');
-  const ext = vscode.extensions.getExtension('flightcoders.veyra-salesforce-ai');
+  const ext = vscode.extensions.getExtension('flightcoders.salesforce-studio');
   assert.ok(ext, 'extension is installed');
-  const { chat } = await ext.activate();
+  const { chat, studio } = await ext.activate();
 
   step('commands and the panel are registered');
   const commands = await vscode.commands.getCommands(true);
@@ -56,6 +57,14 @@ async function steps() {
   assert.ok(fs.existsSync(created), 'class written next to the other classes');
   assert.match(fs.readFileSync(created + '-meta.xml', 'utf8'), /<apiVersion>65\.0<\/apiVersion>/);
   assert.equal(path.basename(vscode.window.activeTextEditor.document.uri.fsPath), 'AccountServiceTest.cls');
+
+  await studioSteps(studio);
+  const orgCtx = await chat.contextFor('What does AccountService do?');
+  assert.equal(orgCtx.org.name, 'Acme Corp');
+  assert.match(orgCtx.org.map, /Apex class AccountService/);
+  assert.match(orgCtx.org.map, /LWC c-card/);
+  await studio.disconnect();
+  assert.equal(studio.org, undefined);
 
   step('asks the live Veyra AI service with the project context');
   const live = await chat.contextFor('Which LWC calls AccountService? Answer with only the component name.');

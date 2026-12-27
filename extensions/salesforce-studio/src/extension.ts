@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { AiError, apexName, askAi, withContext, type AiContext, type ChatMessage } from './ai';
 import { orgMap, relatedFiles, type SourceFile } from './context';
 import { apiVersion, isSalesforceProject, loadProject, metadataName } from './project';
+import { SCHEME, Studio } from './studio';
 
 const VIEW = 'veyraSalesforce.chat';
 const PROPOSED = 'veyra-ai-proposed';
@@ -33,11 +34,12 @@ class Chat implements vscode.WebviewViewProvider {
   private wholeProject: boolean;
   private pending: string[] = [];
 
-  constructor(private readonly context: vscode.ExtensionContext, private readonly proposals: Proposals) {
+  constructor(private readonly context: vscode.ExtensionContext, private readonly proposals: Proposals, private readonly studio: Studio) {
     this.wholeProject = context.globalState.get('wholeProject', true);
     this.editor = vscode.window.activeTextEditor;
     context.subscriptions.push(
-      vscode.window.onDidChangeActiveTextEditor(editor => { if (editor && editor.document.uri.scheme === 'file') { this.editor = editor; void this.pushState(); } }),
+      vscode.window.onDidChangeActiveTextEditor(editor => { if (editor && (editor.document.uri.scheme === 'file' || editor.document.uri.scheme === SCHEME)) { this.editor = editor; void this.pushState(); } }),
+      studio.onDidChange(() => { this.project = undefined; void this.pushState(); }),
       vscode.workspace.onDidSaveTextDocument(() => { this.project = undefined; }),
       vscode.workspace.onDidCreateFiles(() => { this.project = undefined; void this.pushState(); }),
       vscode.workspace.onDidDeleteFiles(() => { this.project = undefined; void this.pushState(); }),
@@ -61,7 +63,9 @@ class Chat implements vscode.WebviewViewProvider {
 
   private post(message: unknown) { void this.view?.webview.postMessage(message); }
 
+  /** The connected org's code when there is one, otherwise the Salesforce project open in the workspace. */
   private async files(): Promise<SourceFile[]> {
+    if (this.studio.org && this.studio.files.length) return this.studio.sourceFiles();
     if (this.project && Date.now() - this.project.at < 60_000) return this.project.files;
     const files = await loadProject();
     this.project = { at: Date.now(), files };
@@ -72,7 +76,7 @@ class Chat implements vscode.WebviewViewProvider {
     if (!this.view) return;
     const files = await this.files().catch(() => []);
     const doc = this.editor?.document;
-    const folder = vscode.workspace.workspaceFolders?.[0]?.name ?? '';
+    const folder = this.studio.org?.orgName ?? vscode.workspace.workspaceFolders?.[0]?.name ?? '';
     this.post({ type: 'state', fileName: doc && !doc.isClosed ? path.basename(doc.uri.fsPath) : '', project: folder,
       components: new Set(files.map(f => f.component)).size, wholeProject: this.wholeProject, busy: this.busy });
   }
@@ -115,7 +119,7 @@ class Chat implements vscode.WebviewViewProvider {
       const files = await this.files();
       if (files.length) {
         const openFile = doc ? files.find(f => f.id === doc.uri.fsPath) : undefined;
-        org = { name: vscode.workspace.workspaceFolders?.[0]?.name ?? 'project', map: orgMap(files),
+        org = { name: this.studio.org?.orgName ?? vscode.workspace.workspaceFolders?.[0]?.name ?? 'project', map: orgMap(files),
           related: relatedFiles(question, files, openFile).map(f => ({ name: f.name, language: f.language, code: f.body })) };
       }
     }
@@ -186,6 +190,12 @@ class Chat implements vscode.WebviewViewProvider {
   async createFile(code: string) {
     const declared = apexName(code);
     if (!declared) { void vscode.window.showWarningMessage('This code block has no Apex class or trigger to save as a file.'); return; }
+    // Connected to an org and working on its files: create the class straight in the org.
+    if (this.studio.org && (this.editor?.document.uri.scheme === SCHEME || !vscode.workspace.workspaceFolders?.length)) {
+      const created = await this.studio.createApex(declared.name, declared.kind, code.endsWith('\n') ? code : code + '\n');
+      if (created) await vscode.window.showTextDocument(created);
+      return;
+    }
     const folderName = declared.kind === 'trigger' ? 'triggers' : 'classes';
     const files = await this.files();
     const near = this.editor ? path.dirname(this.editor.document.uri.fsPath) : '';
@@ -214,6 +224,8 @@ class Chat implements vscode.WebviewViewProvider {
   }
 
   private async openFile(name: string) {
+    const orgFile = this.studio.org ? this.studio.files.find(f => f.name === name) : undefined;
+    if (orgFile) { await vscode.window.showTextDocument(this.studio.uri(orgFile), { preview: true }); return; }
     const file = (await this.files()).find(f => f.name === name);
     if (file) await vscode.window.showTextDocument(vscode.Uri.file(file.id), { preview: true });
   }
@@ -241,14 +253,30 @@ class Actions implements vscode.CodeActionProvider {
   }
 }
 
-export function activate(context: vscode.ExtensionContext): { chat: Chat } {
+export function activate(context: vscode.ExtensionContext): { chat: Chat; studio: Studio } {
   const proposals = new Proposals();
-  const chat = new Chat(context, proposals);
+  const studio = new Studio(context);
+  const chat = new Chat(context, proposals, studio);
+  const hasApex = vscode.languages.getLanguages().then(list => list.includes('apex'));
+  const report = (error: unknown) => void vscode.window.showErrorMessage(`Salesforce Studio: ${error instanceof Error ? error.message : String(error)}`);
   const editorFor = () => vscode.window.activeTextEditor;
   const onSelection = (selected: string, whole: string) => editorFor()?.selection.isEmpty === false ? selected : whole;
 
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider(PROPOSED, proposals),
+    vscode.workspace.registerFileSystemProvider(SCHEME, studio, { isCaseSensitive: true }),
+    vscode.window.registerTreeDataProvider('salesforceStudio.explorer', studio),
+    vscode.window.registerUriHandler({ handleUri: uri => studio.handleUri(uri) }),
+    vscode.commands.registerCommand('salesforceStudio.switchOrg', () => studio.switchOrg().catch(report)),
+    vscode.commands.registerCommand('salesforceStudio.connectCli', () => studio.connectCli().catch(report)),
+    vscode.commands.registerCommand('salesforceStudio.connectSession', () => studio.connectManual().catch(report)),
+    vscode.commands.registerCommand('salesforceStudio.refresh', () => studio.refresh()),
+    vscode.commands.registerCommand('salesforceStudio.disconnect', () => studio.disconnect()),
+    vscode.commands.registerCommand('salesforceStudio.openInBrowser', () => studio.org && vscode.env.openExternal(vscode.Uri.parse(`${studio.org.instanceUrl}/lightning/setup/SetupOneHome/home`))),
+    // Without the Salesforce Apex extension, Apex is shown with Java colouring, which reads almost the same.
+    vscode.workspace.onDidOpenTextDocument(async doc => {
+      if (doc.uri.scheme === SCHEME && /\.(cls|trigger)$/.test(doc.uri.path) && doc.languageId !== 'apex' && !(await hasApex)) void vscode.languages.setTextDocumentLanguage(doc, 'java');
+    }),
     vscode.window.registerWebviewViewProvider(VIEW, chat, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.languages.registerCodeActionsProvider(
       [{ language: 'apex' }, { language: 'javascript', pattern: '**/{lwc,aura}/**' }, { language: 'html', pattern: '**/{lwc,aura,pages,components}/**' }, { pattern: '**/{classes,triggers}/*.{cls,trigger}' }],
@@ -276,7 +304,8 @@ export function activate(context: vscode.ExtensionContext): { chat: Chat } {
     item.show();
     context.subscriptions.push(item);
   });
-  return { chat };
+  void studio.restore();
+  return { chat, studio };
 }
 
 export function deactivate() {}
