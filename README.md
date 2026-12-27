@@ -4,13 +4,13 @@
 
 # Veyra Studio
 
-### A free, lightweight VS Code alternative: the same editor, a fraction of the weight.
+### The free, lightweight AI code editor and VS Code alternative: the same editor, a fraction of the weight.
 
-[![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=22&duration=2600&pause=800&color=68F4D1&center=true&vCenter=true&width=820&lines=Same+editor.+Same+shortcuts.+Lighter+on+memory.;A+native+Rust+app.+No+bundled+browser.;No+AI.+No+telemetry.+Your+code+stays+yours.;Windows+%E2%80%A2+macOS+%E2%80%A2+Linux.)](https://veyraeditor.com)
+[![Typing SVG](https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=22&duration=2600&pause=800&color=68F4D1&center=true&vCenter=true&width=820&lines=Same+editor.+Same+shortcuts.+Lighter+on+memory.;A+native+Rust+app.+No+bundled+browser.;Claude+Code+AI+built+in.+No+telemetry.;Windows+%E2%80%A2+macOS+%E2%80%A2+Linux.)](https://veyraeditor.com)
 
 Veyra Studio is an open-source **code editor for Windows, macOS and Linux** built on **Monaco** (the editor inside VS Code)
 in a native **Rust + Tauri** app. Installers are **7–12 MB**, it starts fast, and Git, a real terminal, IntelliSense,
-a Python debugger, Live Server and **Veyra Connect** (video calls, screen sharing and live code with your team) are built in. No telemetry, no AI of its own.
+a Python debugger, Live Server, **Claude Code AI** and **Veyra Connect** (video calls, screen sharing and live code with your team) are built in. No telemetry.
 
 [![Latest release](https://img.shields.io/github/v/release/fcopensource/veyraeditor?label=release&color=68F4D1)](https://github.com/fcopensource/veyraeditor/releases/latest)
 [![Release build](https://img.shields.io/github/actions/workflow/status/fcopensource/veyraeditor/release.yml?label=build)](https://github.com/fcopensource/veyraeditor/actions/workflows/release.yml)
@@ -32,7 +32,7 @@ a Python debugger, Live Server and **Veyra Connect** (video calls, screen sharin
 <br/>
 
 <p align="center">
-  <img src="docs/screenshots/veyra-editor.png" alt="Veyra Studio, a lightweight VS Code alternative: a TypeScript project with the file tree, Git badges, an Error Lens message at the end of a line and the TODO window listing TODO, FIXME and HACK comments" width="100%" />
+  <img src="docs/screenshots/veyra-editor.png" alt="Veyra Studio, a lightweight AI code editor and VS Code alternative: a TypeScript project open with the file tree, Git status badges, the outline and syntax highlighting" width="100%" />
 </p>
 
 <table>
@@ -42,11 +42,11 @@ a Python debugger, Live Server and **Veyra Connect** (video calls, screen sharin
   </tr>
   <tr>
     <td width="50%" align="center"><img src="docs/screenshots/search-everywhere.png" alt="Search Everywhere in Veyra Studio, opened by tapping Shift twice" /><br/><sub><b>Search Everywhere</b>: tap Shift twice</sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/extensions.png" alt="Veyra Studio's Extensions panel with Error Lens and other extensions built in" /><br/><sub><b>Extensions built in</b>: nothing to install</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/markdown-preview.png" alt="Veyra Studio's live Markdown preview beside a README: headings, a code block and a table" /><br/><sub><b>Markdown preview</b>: live, beside your file (Ctrl+Shift+V)</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><img src="website/public/blog/veyra-connect-room.png" alt="A Veyra Connect room in Veyra Studio: a shared screen, three people on camera and a chat with highlighted code" /><br/><sub><b>Veyra Connect</b>: video, voice and screen sharing in the editor</sub></td>
-    <td width="50%" align="center"><img src="website/public/blog/claude-code-panel.png" alt="The optional Claude Code panel in Veyra Studio showing a proposed edit as a diff" /><br/><sub><b>Claude Code panel</b> (optional): every edit shown as a diff</sub></td>
+    <td width="50%" align="center"><img src="website/public/blog/claude-code-panel.png" alt="The Claude Code AI panel in Veyra Studio showing a proposed edit as a diff" /><br/><sub><b>Claude Code AI</b>: every edit shown as a diff</sub></td>
   </tr>
 </table>
 
@@ -57,7 +57,7 @@ a Python debugger, Live Server and **Veyra Connect** (video calls, screen sharin
 - **Small and quick.** Installers are 7–12 MB on Windows, macOS and Linux (`.deb`/`.rpm`). VS Code's are about 100 MB.
 - **Everything included.** Git, a real terminal, Live Server, a Python debugger and popular extensions work out of the box.
 - **Meet where the code is.** Veyra Connect puts video, voice, screen sharing, chat and live code with named cursors inside the editor. VS Code has no built-in calls.
-- **Private.** No telemetry and no AI of its own. The optional Claude Code panel uses your own Claude account and only sends what you ask it to.
+- **AI built in, on your terms.** A Claude Code panel beside your code: ask about a selection, Fix with Claude, and approve every edit as a diff. It uses your own Claude account and only sends what you ask it to. No telemetry.
 
 ---
 
@@ -74,7 +74,7 @@ Veyra is for developers who love VS Code's editor but not its weight.
 | **Shortcuts** | VS Code's, plus Android Studio's **Shift Shift** and **Ctrl+E** | VS Code's |
 | **Built in** | Git, terminal, Live Server, Error Lens, Todo Tree, Git Graph, path & npm IntelliSense | Git and terminal; the rest are extensions |
 | **Video calls & pair programming** | **Veyra Connect**: camera, voice, screen sharing, chat and live code, up to 50 people | None built in; the Live Share extension is in maintenance mode, with no voice or video |
-| **AI** | None of its own; an optional Claude Code panel uses your own Claude account | GitHub Copilot |
+| **AI** | **Claude Code** built in, beside your code; every edit is a diff you approve (uses your own Claude account) | GitHub Copilot (extension) |
 | **Telemetry** | None | On by default |
 | **Price** | Free, MIT licensed | Free |
 
@@ -161,6 +161,16 @@ More: [veyraeditor.com/connect](https://veyraeditor.com/connect) · [FaceSync, t
 ## 🧩 More from FlightCoders
 
 Veyra is made by **[FlightCoders](https://veyraeditor.com/flightcoders)**. We also publish free tools for VS Code, JetBrains IDEs, browsers and Windows: **24 VS Code extensions** (1,250+ installs) and **7 JetBrains plugins** (300+ downloads). The live counts below come straight from each marketplace.
+
+### Salesforce Studio: an LWC and Apex editor with AI
+
+**[Salesforce Studio](https://veyraeditor.com/salesforce-studio)** opens your org's Lightning Web Components, Aura, Apex and Visualforce from any Salesforce tab: one click to connect, Ctrl+S saves to the org, and **Veyra AI** that knows your whole org writes, fixes and explains the code. Free.
+
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/goeclmlgbldldpcdhddkdpkjpohghafn?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=4285F4)](https://chromewebstore.google.com/detail/salesforce-studio/goeclmlgbldldpcdhddkdpkjpohghafn)
+[![Users](https://img.shields.io/chrome-web-store/users/goeclmlgbldldpcdhddkdpkjpohghafn?logo=googlechrome&logoColor=white&color=34A853)](https://chromewebstore.google.com/detail/salesforce-studio/goeclmlgbldldpcdhddkdpkjpohghafn)
+[![Firefox Add-ons](https://img.shields.io/amo/v/salesforce-studio?label=Firefox%20Add-ons&logo=firefoxbrowser&logoColor=white&color=FF7139)](https://addons.mozilla.org/firefox/addon/salesforce-studio/)
+
+For Chrome, Edge, Brave and Firefox.
 
 ### VS Code, Cursor and VSCodium extensions
 
@@ -273,7 +283,7 @@ No. Veyra uses Monaco, the editor component inside VS Code, in its own native ap
 Themes and snippets from Open VSX install directly, and the most popular extensions (ESLint, Prettier, Tailwind, Live Server, Error Lens, Todo Tree, Git Graph and more) are built in. Extensions that run their own code need an extension host, which is on the roadmap.
 
 **Does Veyra have AI?**
-Veyra has no AI of its own and no telemetry. Since 0.12.1 there is an **optional** Claude Code panel: it stays off until you open it, uses your own Claude account, and shows every edit as a diff for your OK.
+Yes. Since 0.12.1 Veyra has a **Claude Code** panel beside your code (Ctrl+Alt+C): ask about a selection, use Fix with Claude for errors, and approve every edit as a diff. It stays off until you open it and uses your own Claude account. Veyra itself has no telemetry.
 
 **Can I make video calls in Veyra?**
 Yes. Veyra Connect (0.14.1 and later) gives you rooms with video, voice, screen sharing, chat and live code, for up to 50 people. Everyone needs a free Veyra account. See [veyraeditor.com/connect](https://veyraeditor.com/connect).
@@ -376,7 +386,7 @@ The Playwright suite drives the real UI against mocked native IPC: editing, savi
 
 ## 🔐 Privacy & security
 
-- **Local first:** no telemetry and no AI of its own. The optional Claude Code panel and Veyra Connect only go online when you open them. File operations are scoped to the folder you open, and symbolic links that escape the workspace are rejected.
+- **Local first:** no telemetry. The Claude Code panel and Veyra Connect only go online when you open them. File operations are scoped to the folder you open, and symbolic links that escape the workspace are rejected.
 - **Safe writes:** atomic saves; Veyra refuses to overwrite a file that changed on disk and keeps your edits.
 - **Signed updates:** every update is verified against the public key built into the app before it's installed.
 - **Terminal:** shells run with your normal user permissions. Only run commands you trust.
